@@ -7,13 +7,14 @@
 <meta name="theme-color" content="#150e17">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
 <style>
-:root{--ink:#fff;--soft:rgba(255,255,255,.78);--line:rgba(255,255,255,.28);--glass:rgba(21,14,23,.62);--gold:#d4b27a;--plum:#150e17;
+:root{--ink:#fff;--soft:rgba(255,255,255,.78);--line:rgba(255,255,255,.28);--glass:rgba(21,14,23,.66);--gold:#d4b27a;--plum:#150e17;
   --display:"Cormorant Garamond",Georgia,serif;--body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;background:var(--plum);color:var(--ink);font-family:var(--body);overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 /* Escenario 16:9 que cubre la ventana: fotos, video y pines comparten el mismo marco */
 .frame{position:fixed;inset:0;overflow:hidden}
@@ -23,59 +24,102 @@ a{color:inherit}
 .stage>video{transition:none}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(10,6,12,.72) 0,rgba(10,6,12,.28) 42%,rgba(10,6,12,0) 62%),linear-gradient(180deg,rgba(10,6,12,.5) 0,rgba(10,6,12,0) 22%);transition:opacity .5s}
 body[data-s="vuelo"] .shade,body[data-s="planta"] .shade{opacity:.35}
+body.modal .frame{filter:blur(14px) brightness(.55);transform:scale(1.04);transition:filter .35s,transform .35s}
 
 /* Barra superior */
 .top{position:fixed;inset:0 0 auto 0;display:flex;align-items:center;gap:16px;padding:18px clamp(16px,3vw,40px);z-index:5}
-.brand{font-family:var(--display);letter-spacing:.3em;text-transform:uppercase;font-size:1.15rem;text-decoration:none;margin-right:auto}
+.brand{font-family:var(--display);letter-spacing:.3em;text-transform:uppercase;font-size:1.15rem;margin-right:auto;border:0;background:none;padding:0}
 .tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px)}
 .tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
 .tabs button[aria-pressed="true"]{background:#fff;color:var(--plum)}
-.tabs button:disabled{opacity:.45;cursor:default}
-.pill{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:8px 16px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:8px 16px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;text-align:center}
 .pill.solid{background:#fff;color:var(--plum);border-color:#fff}
 
-/* Portada */
-.hero{position:fixed;left:clamp(16px,5vw,72px);bottom:clamp(24px,8vh,84px);max-width:min(520px,88vw);z-index:4;transition:opacity .4s,transform .4s}
-body:not([data-s="portada"]) .hero{opacity:0;transform:translateY(12px);pointer-events:none}
-.hero h1{font-family:var(--display);font-weight:500;font-size:clamp(3rem,7vw,5.2rem);line-height:.95;margin:0}
-.hero h1 span{display:block;font-weight:400;color:var(--soft)}
-.hero p{color:var(--soft);font-size:.95rem;line-height:1.5;margin:16px 0 22px;max-width:40ch}
+/* Texto de cada escena */
+.scene{position:fixed;left:clamp(16px,5vw,72px);bottom:clamp(24px,8vh,84px);max-width:min(520px,88vw);z-index:4;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s}
+body[data-s="portada"] #sPortada,body[data-s="terraza"] #sTerraza,body[data-s="acceso"] #sAcceso{opacity:1;transform:none;pointer-events:auto}
+.scene h1{font-family:var(--display);font-weight:500;font-size:clamp(3rem,7vw,5.2rem);line-height:.95;margin:0}
+.scene h1 span{display:block;font-weight:400;color:var(--soft)}
+.scene h2{font-family:var(--display);font-weight:500;font-size:clamp(2rem,4vw,3rem);line-height:1;margin:0}
+.scene .eyebrow{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
+.scene p{color:var(--soft);font-size:.95rem;line-height:1.5;margin:14px 0 20px;max-width:40ch}
 .stats{display:flex;gap:clamp(18px,4vw,44px);margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
 .stats div{margin:0}
 .stats dt{font-family:var(--display);font-size:1.9rem;line-height:1;font-variant-numeric:lining-nums}
 .stats dd{margin:6px 0 0;color:var(--soft);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+.spots{display:flex;gap:10px;flex-wrap:wrap}
+.spot{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:10px;padding:6px 14px 6px 6px;text-align:left}
+.spot img{width:64px;height:44px;object-fit:cover;border-radius:6px}
+.spot b{display:block;font-weight:500;font-size:.85rem}
+.spot small{color:var(--soft);font-size:.68rem}
+.spot:hover,.spot.on{border-color:#fff}
 
-/* Planta: pines y ficha */
-.pins{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .4s}
-body[data-s="planta"] .pins{opacity:1;pointer-events:auto}
-.pin{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--plum);font-family:var(--display);font-size:1.25rem;font-weight:600;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .15s,background .15s,color .15s}
-.pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.12)}
+/* Pines */
+.pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%) scale(.6);width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--plum);font-family:var(--display);font-size:1.25rem;font-weight:600;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:transform .2s,opacity .3s,background .15s,color .15s}
+body[data-s="planta"][data-lvl="pb"] .pin[data-g="pb"],body[data-s="planta"][data-lvl="pa"] .pin[data-g="pa"],body[data-s="acceso"] .pin[data-g="acceso"]{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.12)!important}
 .pin[aria-pressed="true"]{background:var(--gold);color:var(--plum);border-color:var(--gold)}
+.pin[data-g="acceso"]{width:32px;height:32px;font-size:1rem;background:#fff;color:var(--plum)}
+
+/* Planta: niveles y ficha corta */
 .levels{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-50%);display:grid;gap:6px;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s}
 body[data-s="planta"] .levels{opacity:1;pointer-events:auto}
 .levels button{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:8px 12px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
 .levels button[aria-pressed="true"]{background:#fff;color:var(--plum);border-color:#fff}
-.levels button:disabled{opacity:.45;cursor:default}
-.card{position:fixed;left:50%;bottom:clamp(16px,5vh,48px);transform:translate(-50%,16px);width:min(560px,calc(100vw - 32px));z-index:4;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+.card{position:fixed;left:50%;bottom:clamp(16px,5vh,48px);transform:translate(-50%,16px);width:min(600px,calc(100vw - 32px));z-index:4;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.card .back{grid-column:1/-1;justify-self:start;border:0;background:none;padding:0;color:var(--soft);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase}
+.back{grid-column:1/-1;justify-self:start;border:0;background:none;padding:0;color:var(--soft);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase}
 .card .num{font-family:var(--display);font-size:3.2rem;line-height:1;font-variant-numeric:lining-nums;min-width:1.2ch}
 .card h2{font-family:var(--display);font-weight:500;font-size:1.45rem;margin:0}
 .card p{margin:2px 0 0;color:var(--soft);font-size:.8rem}
 .card .acts{display:grid;gap:6px}
 .card .hint{grid-column:2/-1;font-size:.9rem;color:var(--soft)}
+
+/* Ventanas: recorrido interior y ficha */
+.modal-bg{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-bg.on{opacity:1;pointer-events:auto}
+.win{width:min(860px,100%);background:rgba(21,14,23,.86);border:1px solid var(--line);border-radius:16px;padding:10px;position:relative}
+.x{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--glass);z-index:2;line-height:1}
+.pano{position:relative;aspect-ratio:3/2;width:min(100%,calc(62vh*1.5));margin:0 auto;overflow:hidden;border-radius:10px;cursor:grab;touch-action:pan-y;background:#000}
+.pano.drag{cursor:grabbing}
+.pano img{position:absolute;top:0;left:0;height:100%;width:auto;min-width:100%;object-fit:cover;max-width:none;user-select:none;-webkit-user-drag:none;will-change:transform}
+.dial{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:10px;z-index:2;pointer-events:none}
+.dial i{width:42px;height:42px;border-radius:50%;border:1.5px solid #fff;background:conic-gradient(from calc(var(--a)*1deg - 32deg),rgba(255,255,255,.9) 0 64deg,transparent 64deg);display:block}
+.dial b{font-family:var(--display);font-size:1.5rem;font-weight:500;line-height:1;font-variant-numeric:lining-nums}
+.dial small{display:block;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-family:var(--body);font-weight:400;margin-top:2px}
+.win .foot{display:flex;align-items:center;gap:14px;padding:14px 10px 6px}
+.win .foot div{margin-right:auto}
+.win .foot .eyebrow,.fic .eyebrow{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin:0 0 2px}
+.win .foot h3,.fic h3{font-family:var(--display);font-weight:500;font-size:1.5rem;margin:0}
+.fic{width:min(440px,100%)}
+.fic .big{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block}
+.fic .body{padding:14px 10px 6px}
+.fic dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:14px 0}
+.fic dt{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.fic dd{margin:2px 0 0;font-size:1.05rem}
+.fic .pill{display:block}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.thumbs button{border:2px solid transparent;border-radius:8px;padding:0;overflow:hidden;background:none;aspect-ratio:16/10}
+.thumbs button[aria-pressed="true"]{border-color:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.lb img{max-width:min(1100px,100%);max-height:78vh;border-radius:12px;display:block}
+.lb figcaption{margin-top:10px;color:var(--soft);font-size:.8rem;text-align:center}
+.lb figure{margin:0;position:relative}
 .credit{position:fixed;right:clamp(12px,3vw,40px);bottom:14px;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);z-index:3}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media (max-width:640px){.tabs{display:none}.card{grid-template-columns:auto 1fr}.card .acts{grid-column:1/-1;grid-auto-flow:column}.credit{display:none}}
+@media (max-width:640px){.tabs button{padding:7px 9px;font-size:.62rem;letter-spacing:.06em}.brand{font-size:.95rem;letter-spacing:.2em}.top .pill{display:none}.card{grid-template-columns:auto 1fr}.card .acts{grid-column:1/-1;grid-auto-flow:column}.credit{display:none}.stats dt{font-size:1.4rem}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
 </head>
-<body data-s="portada">
+<body data-s="portada" data-lvl="pb">
 
 <div class="frame">
   <div class="stage" id="stage">
-    <img id="imgPortada" class="on" src="media/portada.jpg" alt="Vista aérea de Alhelí Residencias al atardecer, con la terraza comunal iluminada">
-    <img id="imgPlanta" src="media/planta-pb.jpg" alt="Planta baja de Alhelí vista desde arriba, sin cubierta, con los cuatro departamentos amoblados">
+    <img data-k="portada" class="on" src="media/portada.jpg" alt="Vista aérea de Alhelí Residencias al atardecer, con la terraza comunal iluminada">
+    <img data-k="pb" src="media/planta-pb.jpg" alt="Planta baja de Alhelí vista desde arriba, sin cubierta, con sus cuatro departamentos amoblados">
+    <img data-k="pa" src="media/planta-pa.jpg" alt="Planta alta de Alhelí vista desde arriba, sin cubierta, con sus seis departamentos amoblados">
+    <img data-k="terraza" src="media/terraza.jpg" alt="Terraza comunal de Alhelí bajo la pérgola, al atardecer">
+    <img data-k="acceso" src="media/acceso.jpg" alt="Alhelí vista desde la calle, con el acceso iluminado">
     <video id="clip" muted playsinline preload="auto"></video>
     <div class="pins" id="pins"></div>
   </div>
@@ -83,20 +127,20 @@ body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events
 </div>
 
 <header class="top">
-  <a class="brand" href="../" title="Ir al showroom completo">Alhelí</a>
+  <button class="brand" id="brand" title="Volver a la portada">Alhelí</button>
   <nav class="tabs" aria-label="Vistas">
-    <button id="tabDeptos" aria-pressed="false">Departamentos</button>
-    <button disabled title="Aún no incluida en el piloto">Terraza</button>
-    <button disabled title="Aún no incluida en el piloto">Acceso</button>
+    <button data-go="planta" aria-pressed="false">Departamentos</button>
+    <button data-go="terraza" aria-pressed="false">Terraza</button>
+    <button data-go="acceso" aria-pressed="false">Acceso</button>
   </nav>
   <a class="pill solid" href="../#departamentos">Showroom</a>
 </header>
 
 <main>
-  <section class="hero" aria-labelledby="h1">
+  <section class="scene" id="sPortada" aria-labelledby="h1">
     <h1 id="h1">Alhelí <span>Residencias</span></h1>
     <p>Diez departamentos alrededor de un patio central, con terraza comunal. Elija una planta y entre a su departamento.</p>
-    <button class="pill solid" id="go">Elegir departamento</button>
+    <button class="pill solid" data-go="planta">Elegir departamento</button>
     <dl class="stats">
       <div><dt>10</dt><dd>departamentos<br>en dos plantas</dd></div>
       <div><dt>1 a 3</dt><dd>dormitorios</dd></div>
@@ -104,75 +148,177 @@ body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events
     </dl>
   </section>
 
+  <section class="scene" id="sTerraza">
+    <p class="eyebrow">Tercer nivel</p>
+    <h2>Terraza comunal</h2>
+    <p>Sala exterior, comedor y bar bajo una pérgola, con vista a los jardines.</p>
+    <div class="spots"><button class="spot" data-lb="../img/r-terraza.jpg" data-cap="Terraza comunal, render del proyecto"><img src="../img/r-terraza.jpg" alt=""><span><b>Ver la terraza</b><small>Render del proyecto</small></span></button></div>
+  </section>
+
+  <section class="scene" id="sAcceso">
+    <p class="eyebrow">A nivel de calle</p>
+    <h2>Acceso y jardines</h2>
+    <p>Toque un punto para ver cada espacio.</p>
+    <div class="spots" id="spots"></div>
+  </section>
+
   <div class="levels" role="group" aria-label="Planta">
-    <button disabled title="Aún no incluida en el piloto">Planta alta</button>
-    <button aria-pressed="true">Planta baja</button>
+    <button data-lvl="pa" aria-pressed="false">Planta alta</button>
+    <button data-lvl="pb" aria-pressed="true">Planta baja</button>
   </div>
 
   <aside class="card" id="card" aria-live="polite">
-    <button class="back" id="back">← Volver a la portada</button>
+    <button class="back" data-go="portada">← Volver a la portada</button>
     <div class="num" id="cNum">·</div>
-    <div id="cTxt"><p class="hint">Toque un número sobre la planta para ver el departamento.</p></div>
+    <div id="cTxt"></div>
     <div class="acts" id="cActs" hidden>
-      <a class="pill solid" id="cFicha" href="../#departamentos">Ver ficha</a>
+      <button class="pill solid" id="cWalk">Recorrer interior</button>
+      <button class="pill" id="cFicha">Ver ficha</button>
     </div>
   </aside>
 </main>
 
+<!-- Recorrido interior: vista de 180 grados que se arrastra -->
+<div class="modal-bg" id="mWalk" role="dialog" aria-modal="true" aria-label="Recorrido interior">
+  <div class="win">
+    <button class="x" data-close aria-label="Cerrar">✕</button>
+    <div class="pano" id="pano">
+      <div class="dial" id="dial" style="--a:90"><i></i><span><b id="deg">90°</b><small>de 180° · arrastre para mirar</small></span></div>
+      <img id="panoImg" alt="" draggable="false">
+    </div>
+    <div class="foot"><div><p class="eyebrow" id="wEyebrow"></p><h3 id="wTitle"></h3></div><button class="pill solid" id="wFicha">Ver ficha</button></div>
+  </div>
+</div>
+
+<!-- Ficha del departamento -->
+<div class="modal-bg" id="mFicha" role="dialog" aria-modal="true" aria-label="Ficha del departamento">
+  <div class="win fic">
+    <button class="x" data-close aria-label="Cerrar">✕</button>
+    <img class="big" id="fBig" alt="">
+    <div class="body">
+      <p class="eyebrow" id="fEyebrow"></p><h3 id="fTitle"></h3>
+      <dl><div><dt>Área cubierta</dt><dd id="fCub"></dd></div><div><dt id="fExtT">Exterior</dt><dd id="fExt"></dd></div><div><dt>Planta</dt><dd id="fPl"></dd></div><div><dt>Dormitorios</dt><dd id="fDorm"></dd></div></dl>
+      <a class="pill solid" href="../#departamentos">Ver en el showroom</a>
+      <div class="thumbs" id="fThumbs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Imagen ampliada -->
+<div class="modal-bg lb" id="mLb" role="dialog" aria-modal="true" aria-label="Imagen ampliada">
+  <figure><button class="x" data-close aria-label="Cerrar">✕</button><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
 <div class="credit">Imágenes referenciales</div>
 
 <script>
-/* Departamentos de planta baja. x,y: posición del pin en % del fotograma, proyectada desde el 3D con la misma cámara de la foto. */
+/* x,y: posición del pin en % del fotograma, proyectada desde el 3D con la misma cámara de la foto. */
 const UNITS=[
-  {n:1,dorm:2,cub:116.08,ext:29.59,extName:'patio',x:39.2,y:54.5},
-  {n:2,dorm:2,cub:91.02,ext:38.11,extName:'patio',x:24.9,y:51.1},
-  {n:3,dorm:2,cub:104.86,ext:52.43,extName:'patio',x:39.5,y:36.6},
-  {n:4,dorm:1,cub:71.05,ext:80.55,extName:'patio',x:56.3,y:20.7},
+  {n:1,g:'pb',dorm:2,cub:116.08,ext:29.59,extName:'Patio',x:39.2,y:54.5},
+  {n:2,g:'pb',dorm:2,cub:91.02,ext:38.11,extName:'Patio',x:24.9,y:51.1},
+  {n:3,g:'pb',dorm:2,cub:104.86,ext:52.43,extName:'Patio',x:39.5,y:36.6},
+  {n:4,g:'pb',dorm:1,cub:71.05,ext:80.55,extName:'Patio',x:56.3,y:20.7},
+  {n:5,g:'pa',dorm:3,cub:134.85,ext:19.91,extName:'Terrazas',x:48.1,y:52.4},
+  {n:6,g:'pa',dorm:2,cub:114.78,ext:33.38,extName:'Terrazas',x:35.3,y:67.1},
+  {n:7,g:'pa',dorm:1,cub:78.70,ext:11.69,extName:'Terraza',x:24.1,y:45.2},
+  {n:8,g:'pa',dorm:2,cub:123.42,ext:7.74,extName:'Terraza',x:39.9,y:31},
+  {n:9,g:'pa',dorm:3,cub:149.61,ext:24.55,extName:'Terraza',x:59.2,y:16.3},
+  {n:10,g:'pa',dorm:3,cub:163.55,ext:32.58,extName:'Terraza',x:71.9,y:31.3},
 ];
-const CLIPS={ida:'media/portada-a-pb.mp4',vuelta:'media/pb-a-portada.mp4'};
-const $=s=>document.querySelector(s);
-const body=document.body,clip=$('#clip'),imgP=$('#imgPortada'),imgB=$('#imgPlanta');
+const SPOTS=[
+  {n:1,t:'Acceso principal',s:'Ingreso peatonal',img:'../img/r-acceso.jpg',x:49,y:62},
+  {n:2,t:'Patio central',s:'Corazón del proyecto',img:'../img/r-patio.jpg',x:62,y:47},
+  {n:3,t:'Jardines',s:'Acceso secundario',img:'../img/r-jardines.jpg',x:86,y:68},
+];
+/* Clips entre escenas. Cada uno sirve en los dos sentidos: el regreso es el mismo clip invertido. Sin clip, las fotos se funden. */
+const CLIPS={'portada>planta':['portada-a-pb.mp4','pb-a-portada.mp4'],'portada>terraza':['portada-a-terraza.mp4','terraza-a-portada.mp4'],'terraza>acceso':['terraza-a-acceso.mp4','acceso-a-terraza.mp4']};
+const NIVEL={pb:'Planta baja',pa:'Planta alta'};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const body=document.body,clip=$('#clip');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const m2=v=>v.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2});
-let busy=false;
+const m2=v=>v.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2})+' m²';
+const dorms=u=>u.dorm+(u.dorm>1?' dormitorios':' dormitorio');
+const st={s:'portada',lvl:'pb',u:null,busy:false};
+const key=s=>s==='planta'?st.lvl:s;
+const show=k=>$$('#stage>img').forEach(i=>i.classList.toggle('on',i.dataset.k===k));
 
-/* Vuela entre las dos fotos: el clip se muestra solo mientras se reproduce y la foto de destino queda fija al terminar. */
-function fly(src,from,to,state){
-  if(busy) return Promise.resolve(); busy=true; body.dataset.s='vuelo';
-  const land=()=>{from.classList.remove('on');to.classList.add('on');clip.classList.remove('on');body.dataset.s=state;busy=false};
-  if(reduce){land();return Promise.resolve()}
+/* Va de una escena a otra: con clip si existe para ese par, con fundido si no. La foto de destino queda fija al terminar. */
+function go(to){
+  if(st.busy||to===st.s) return Promise.resolve();
+  const from=st.s; select(null);
+  if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
+  const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));clip.classList.remove('on');body.dataset.s=to;st.busy=false;
+    $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
+  st.busy=true; body.dataset.s='vuelo';
+  if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
   return new Promise(res=>{
-    let done=false;const end=()=>{if(done)return;done=true;clip.onended=clip.onerror=null;land();res()};
-    clip.onended=end;clip.onerror=end;
-    clip.src=src;
-    clip.onplaying=()=>{clip.classList.add('on');to.classList.add('on')};
-    clip.play().catch(end);
-    setTimeout(end,9000); /* respaldo si el video no llega a cargar */
+    let done=false;const end=()=>{if(done)return;done=true;clip.onended=clip.onerror=clip.onplaying=null;land();res()};
+    clip.onended=end;clip.onerror=end;clip.src='media/'+src;
+    clip.onplaying=()=>{clip.classList.add('on');show(key(to)==='pa'?'pb':key(to))};
+    clip.play().catch(end);setTimeout(end,9000);              /* respaldo si el video no llega a cargar */
   });
 }
-const toPlanta=()=>fly(CLIPS.ida,imgP,imgB,'planta').then(()=>$('#tabDeptos').setAttribute('aria-pressed','true'));
-const toPortada=()=>{select(null);return fly(CLIPS.vuelta,imgB,imgP,'portada').then(()=>$('#tabDeptos').setAttribute('aria-pressed','false'))};
+function setLevel(l){st.lvl=l;body.dataset.lvl=l;if(st.s==='planta')show(l);select(null);$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===l)))}
 
 function select(u){
-  document.querySelectorAll('.pin').forEach(p=>p.setAttribute('aria-pressed',String(!!u&&+p.dataset.n===u.n)));
+  st.u=u;$$('.pin[data-n]').forEach(p=>p.setAttribute('aria-pressed',String(!!u&&+p.dataset.n===u.n)));
   $('#cActs').hidden=!u;
   if(!u){$('#cNum').textContent='·';$('#cTxt').innerHTML='<p class="hint">Toque un número sobre la planta para ver el departamento.</p>';return}
   $('#cNum').textContent=u.n;
-  $('#cTxt').innerHTML=`<h2>Departamento ${u.n}</h2><p>Planta baja · ${u.dorm} ${u.dorm>1?'dormitorios':'dormitorio'} · ${m2(u.cub)} m² cubiertos + ${m2(u.ext)} m² de ${u.extName}</p>`;
+  $('#cTxt').innerHTML=`<h2>Departamento ${u.n}</h2><p>${NIVEL[u.g]} · ${dorms(u)} · ${m2(u.cub)} cubiertos</p>`;
 }
-UNITS.forEach(u=>{
-  const b=document.createElement('button');b.className='pin';b.dataset.n=u.n;b.textContent=u.n;
-  b.style.left=u.x+'%';b.style.top=u.y+'%';b.setAttribute('aria-label','Departamento '+u.n);b.setAttribute('aria-pressed','false');
-  b.onclick=()=>select(u);$('#pins').appendChild(b);
-});
-$('#go').onclick=toPlanta;
-$('#back').onclick=toPortada;
-$('#tabDeptos').onclick=()=>{if(body.dataset.s==='portada')toPlanta()};
+const pin=(g,o,label,fn)=>{const b=document.createElement('button');b.className='pin';b.dataset.g=g;b.textContent=o.n;b.style.left=o.x+'%';b.style.top=o.y+'%';b.setAttribute('aria-label',label);b.onclick=fn;$('#pins').appendChild(b);return b};
+UNITS.forEach(u=>{const b=pin(u.g,u,'Departamento '+u.n,()=>select(u));b.dataset.n=u.n;b.setAttribute('aria-pressed','false')});
+SPOTS.forEach(s=>{pin('acceso',s,s.t,()=>lightbox(s.img,s.t+', render del proyecto'));
+  const b=document.createElement('button');b.className='spot';b.innerHTML=`<img src="${s.img}" alt=""><span><b>${s.t}</b><small>${s.s}</small></span>`;b.onclick=()=>lightbox(s.img,s.t+', render del proyecto');$('#spots').appendChild(b)});
 
-/* ?auto=1 recorre el piloto solo, para grabar el reel */
+/* Ventanas */
+const open=id=>{$$('.modal-bg').forEach(m=>m.classList.toggle('on',m.id===id));body.classList.add('modal')};
+const close=()=>{$$('.modal-bg').forEach(m=>m.classList.remove('on'));body.classList.remove('modal')};
+function lightbox(src,cap){$('#lbImg').src=src;$('#lbImg').alt=cap;$('#lbCap').textContent=cap;open('mLb')}
+
+/* Recorrido interior: la foto es una franja de 180 grados; arrastrar la desplaza y el dial marca hacia dónde se mira */
+const pano=$('#pano'),pimg=$('#panoImg');let px=.5;
+function panTo(f){px=Math.max(0,Math.min(1,f));const span=pimg.offsetWidth-pano.offsetWidth;pimg.style.transform=`translateX(${-px*Math.max(0,span)}px)`;
+  const vis=pimg.offsetWidth?pano.offsetWidth/pimg.offsetWidth*180:180,a=Math.round(vis/2+px*(180-vis));$('#deg').textContent=a+'°';$('#dial').style.setProperty('--a',a-90)}
+function walk(u){$('#wEyebrow').textContent=`Departamento ${u.n} · ${NIVEL[u.g]}`;$('#wTitle').textContent='Sala, comedor y cocina';
+  pimg.alt=`Interior del departamento ${u.n}: sala, comedor y cocina`;pimg.onload=()=>panTo(.5);pimg.src=`media/d${u.n}-sala.jpg`;open('mWalk');requestAnimationFrame(()=>panTo(.5))}
+let d0=null;
+pano.onpointerdown=e=>{d0={x:e.clientX,p:px};pano.classList.add('drag');pano.setPointerCapture(e.pointerId)};
+pano.onpointermove=e=>{if(!d0)return;const span=Math.max(1,pimg.offsetWidth-pano.offsetWidth);panTo(d0.p-(e.clientX-d0.x)/span)};
+pano.onpointerup=pano.onpointercancel=()=>{d0=null;pano.classList.remove('drag')};
+pano.tabIndex=0;pano.onkeydown=e=>{if(e.key==='ArrowLeft')panTo(px-.08);if(e.key==='ArrowRight')panTo(px+.08)};
+addEventListener('resize',()=>panTo(px));
+
+function ficha(u){
+  const fotos=[[`media/d${u.n}-sala.jpg`,'Sala'],[`media/d${u.n}-cocina.jpg`,'Cocina y comedor'],[`media/d${u.n}-dorm.jpg`,'Dormitorio']];
+  const pick=i=>{$('#fBig').src=fotos[i][0];$('#fBig').alt=`${fotos[i][1]} del departamento ${u.n}`;$$('#fThumbs button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))};
+  $('#fThumbs').innerHTML='';fotos.forEach((f,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',f[1]);b.innerHTML=`<img src="${f[0]}" alt="">`;b.onclick=()=>pick(i);$('#fThumbs').appendChild(b)});
+  $('#fEyebrow').textContent=`Departamento ${u.n} · ${NIVEL[u.g]}`;$('#fTitle').textContent=`Residencia de ${dorms(u)}`;
+  $('#fCub').textContent=m2(u.cub);$('#fExtT').textContent=u.extName;$('#fExt').textContent=m2(u.ext);$('#fPl').textContent=NIVEL[u.g];$('#fDorm').textContent=u.dorm;
+  pick(0);open('mFicha');
+}
+$('#cWalk').onclick=()=>st.u&&walk(st.u);
+$('#cFicha').onclick=$('#wFicha').onclick=()=>st.u&&ficha(st.u);
+$$('[data-close]').forEach(b=>b.onclick=close);
+$$('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$$('[data-lb]').forEach(b=>b.onclick=()=>lightbox(b.dataset.lb,b.dataset.cap));
+$$('.levels button').forEach(b=>b.onclick=()=>setLevel(b.dataset.lvl));
+$('#brand').onclick=()=>go('portada');
+select(null);
+
+/* ?auto=1 recorre todo solo, para grabar el reel */
 if(new URLSearchParams(location.search).get('auto')){
-  const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  (async()=>{for(;;){await wait(2500);await toPlanta();for(const u of UNITS){await wait(1400);select(u)}await wait(2000);await toPortada()}})();
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),U=n=>UNITS.find(u=>u.n===n);
+  const sweep=async()=>{for(let i=0;i<=40;i++){panTo(.5+.5*Math.sin(i/40*Math.PI*2));await wait(60)}};
+  (async()=>{for(;;){
+    await wait(2500);await go('planta');await wait(900);select(U(1));await wait(1100);walk(U(1));await wait(900);await sweep();ficha(U(1));await wait(2200);close();
+    await wait(500);setLevel('pa');await wait(900);select(U(9));await wait(1000);walk(U(9));await wait(900);await sweep();ficha(U(9));await wait(2200);close();
+    await wait(500);await go('terraza');await wait(2600);await go('acceso');await wait(2600);await go('portada');
+  }})();
 }
 </script>
 </body>
