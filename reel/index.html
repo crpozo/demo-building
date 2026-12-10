@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alhelí Residencias — Elija su departamento</title>
+<meta name="theme-color" content="#150e17">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+<style>
+:root{--ink:#fff;--soft:rgba(255,255,255,.78);--line:rgba(255,255,255,.28);--glass:rgba(21,14,23,.62);--gold:#d4b27a;--plum:#150e17;
+  --display:"Cormorant Garamond",Georgia,serif;--body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--plum);color:var(--ink);font-family:var(--body);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+
+/* Escenario 16:9 que cubre la ventana: fotos, video y pines comparten el mismo marco */
+.frame{position:fixed;inset:0;overflow:hidden}
+.stage{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*16/9));height:max(100vh,calc(100vw*9/16));transform:translate(-50%,-50%)}
+.stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
+.stage>.on{opacity:1}
+.stage>video{transition:none}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(10,6,12,.72) 0,rgba(10,6,12,.28) 42%,rgba(10,6,12,0) 62%),linear-gradient(180deg,rgba(10,6,12,.5) 0,rgba(10,6,12,0) 22%);transition:opacity .5s}
+body[data-s="vuelo"] .shade,body[data-s="planta"] .shade{opacity:.35}
+
+/* Barra superior */
+.top{position:fixed;inset:0 0 auto 0;display:flex;align-items:center;gap:16px;padding:18px clamp(16px,3vw,40px);z-index:5}
+.brand{font-family:var(--display);letter-spacing:.3em;text-transform:uppercase;font-size:1.15rem;text-decoration:none;margin-right:auto}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px)}
+.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.tabs button[aria-pressed="true"]{background:#fff;color:var(--plum)}
+.tabs button:disabled{opacity:.45;cursor:default}
+.pill{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:8px 16px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+.pill.solid{background:#fff;color:var(--plum);border-color:#fff}
+
+/* Portada */
+.hero{position:fixed;left:clamp(16px,5vw,72px);bottom:clamp(24px,8vh,84px);max-width:min(520px,88vw);z-index:4;transition:opacity .4s,transform .4s}
+body:not([data-s="portada"]) .hero{opacity:0;transform:translateY(12px);pointer-events:none}
+.hero h1{font-family:var(--display);font-weight:500;font-size:clamp(3rem,7vw,5.2rem);line-height:.95;margin:0}
+.hero h1 span{display:block;font-weight:400;color:var(--soft)}
+.hero p{color:var(--soft);font-size:.95rem;line-height:1.5;margin:16px 0 22px;max-width:40ch}
+.stats{display:flex;gap:clamp(18px,4vw,44px);margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
+.stats div{margin:0}
+.stats dt{font-family:var(--display);font-size:1.9rem;line-height:1;font-variant-numeric:lining-nums}
+.stats dd{margin:6px 0 0;color:var(--soft);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+
+/* Planta: pines y ficha */
+.pins{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .4s}
+body[data-s="planta"] .pins{opacity:1;pointer-events:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--plum);font-family:var(--display);font-size:1.25rem;font-weight:600;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .15s,background .15s,color .15s}
+.pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.12)}
+.pin[aria-pressed="true"]{background:var(--gold);color:var(--plum);border-color:var(--gold)}
+.levels{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-50%);display:grid;gap:6px;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s}
+body[data-s="planta"] .levels{opacity:1;pointer-events:auto}
+.levels button{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:8px 12px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
+.levels button[aria-pressed="true"]{background:#fff;color:var(--plum);border-color:#fff}
+.levels button:disabled{opacity:.45;cursor:default}
+.card{position:fixed;left:50%;bottom:clamp(16px,5vh,48px);transform:translate(-50%,16px);width:min(560px,calc(100vw - 32px));z-index:4;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.card .back{grid-column:1/-1;justify-self:start;border:0;background:none;padding:0;color:var(--soft);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase}
+.card .num{font-family:var(--display);font-size:3.2rem;line-height:1;font-variant-numeric:lining-nums;min-width:1.2ch}
+.card h2{font-family:var(--display);font-weight:500;font-size:1.45rem;margin:0}
+.card p{margin:2px 0 0;color:var(--soft);font-size:.8rem}
+.card .acts{display:grid;gap:6px}
+.card .hint{grid-column:2/-1;font-size:.9rem;color:var(--soft)}
+.credit{position:fixed;right:clamp(12px,3vw,40px);bottom:14px;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);z-index:3}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (max-width:640px){.tabs{display:none}.card{grid-template-columns:auto 1fr}.card .acts{grid-column:1/-1;grid-auto-flow:column}.credit{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body data-s="portada">
+
+<div class="frame">
+  <div class="stage" id="stage">
+    <img id="imgPortada" class="on" src="media/portada.jpg" alt="Vista aérea de Alhelí Residencias al atardecer, con la terraza comunal iluminada">
+    <img id="imgPlanta" src="media/planta-pb.jpg" alt="Planta baja de Alhelí vista desde arriba, sin cubierta, con los cuatro departamentos amoblados">
+    <video id="clip" muted playsinline preload="auto"></video>
+    <div class="pins" id="pins"></div>
+  </div>
+  <div class="shade"></div>
+</div>
+
+<header class="top">
+  <a class="brand" href="../" title="Ir al showroom completo">Alhelí</a>
+  <nav class="tabs" aria-label="Vistas">
+    <button id="tabDeptos" aria-pressed="false">Departamentos</button>
+    <button disabled title="Aún no incluida en el piloto">Terraza</button>
+    <button disabled title="Aún no incluida en el piloto">Acceso</button>
+  </nav>
+  <a class="pill solid" href="../#departamentos">Showroom</a>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1">Alhelí <span>Residencias</span></h1>
+    <p>Diez departamentos alrededor de un patio central, con terraza comunal. Elija una planta y entre a su departamento.</p>
+    <button class="pill solid" id="go">Elegir departamento</button>
+    <dl class="stats">
+      <div><dt>10</dt><dd>departamentos<br>en dos plantas</dd></div>
+      <div><dt>1 a 3</dt><dd>dormitorios</dd></div>
+      <div><dt>71–164 m²</dt><dd>área cubierta</dd></div>
+    </dl>
+  </section>
+
+  <div class="levels" role="group" aria-label="Planta">
+    <button disabled title="Aún no incluida en el piloto">Planta alta</button>
+    <button aria-pressed="true">Planta baja</button>
+  </div>
+
+  <aside class="card" id="card" aria-live="polite">
+    <button class="back" id="back">← Volver a la portada</button>
+    <div class="num" id="cNum">·</div>
+    <div id="cTxt"><p class="hint">Toque un número sobre la planta para ver el departamento.</p></div>
+    <div class="acts" id="cActs" hidden>
+      <a class="pill solid" id="cFicha" href="../#departamentos">Ver ficha</a>
+    </div>
+  </aside>
+</main>
+
+<div class="credit">Imágenes referenciales</div>
+
+<script>
+/* Departamentos de planta baja. x,y: posición del pin en % del fotograma, proyectada desde el 3D con la misma cámara de la foto. */
+const UNITS=[
+  {n:1,dorm:2,cub:116.08,ext:29.59,extName:'patio',x:39.2,y:54.5},
+  {n:2,dorm:2,cub:91.02,ext:38.11,extName:'patio',x:24.9,y:51.1},
+  {n:3,dorm:2,cub:104.86,ext:52.43,extName:'patio',x:39.5,y:36.6},
+  {n:4,dorm:1,cub:71.05,ext:80.55,extName:'patio',x:56.3,y:20.7},
+];
+const CLIPS={ida:'media/portada-a-pb.mp4',vuelta:'media/pb-a-portada.mp4'};
+const $=s=>document.querySelector(s);
+const body=document.body,clip=$('#clip'),imgP=$('#imgPortada'),imgB=$('#imgPlanta');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const m2=v=>v.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2});
+let busy=false;
+
+/* Vuela entre las dos fotos: el clip se muestra solo mientras se reproduce y la foto de destino queda fija al terminar. */
+function fly(src,from,to,state){
+  if(busy) return Promise.resolve(); busy=true; body.dataset.s='vuelo';
+  const land=()=>{from.classList.remove('on');to.classList.add('on');clip.classList.remove('on');body.dataset.s=state;busy=false};
+  if(reduce){land();return Promise.resolve()}
+  return new Promise(res=>{
+    let done=false;const end=()=>{if(done)return;done=true;clip.onended=clip.onerror=null;land();res()};
+    clip.onended=end;clip.onerror=end;
+    clip.src=src;
+    clip.onplaying=()=>{clip.classList.add('on');to.classList.add('on')};
+    clip.play().catch(end);
+    setTimeout(end,9000); /* respaldo si el video no llega a cargar */
+  });
+}
+const toPlanta=()=>fly(CLIPS.ida,imgP,imgB,'planta').then(()=>$('#tabDeptos').setAttribute('aria-pressed','true'));
+const toPortada=()=>{select(null);return fly(CLIPS.vuelta,imgB,imgP,'portada').then(()=>$('#tabDeptos').setAttribute('aria-pressed','false'))};
+
+function select(u){
+  document.querySelectorAll('.pin').forEach(p=>p.setAttribute('aria-pressed',String(!!u&&+p.dataset.n===u.n)));
+  $('#cActs').hidden=!u;
+  if(!u){$('#cNum').textContent='·';$('#cTxt').innerHTML='<p class="hint">Toque un número sobre la planta para ver el departamento.</p>';return}
+  $('#cNum').textContent=u.n;
+  $('#cTxt').innerHTML=`<h2>Departamento ${u.n}</h2><p>Planta baja · ${u.dorm} ${u.dorm>1?'dormitorios':'dormitorio'} · ${m2(u.cub)} m² cubiertos + ${m2(u.ext)} m² de ${u.extName}</p>`;
+}
+UNITS.forEach(u=>{
+  const b=document.createElement('button');b.className='pin';b.dataset.n=u.n;b.textContent=u.n;
+  b.style.left=u.x+'%';b.style.top=u.y+'%';b.setAttribute('aria-label','Departamento '+u.n);b.setAttribute('aria-pressed','false');
+  b.onclick=()=>select(u);$('#pins').appendChild(b);
+});
+$('#go').onclick=toPlanta;
+$('#back').onclick=toPortada;
+$('#tabDeptos').onclick=()=>{if(body.dataset.s==='portada')toPlanta()};
+
+/* ?auto=1 recorre el piloto solo, para grabar el reel */
+if(new URLSearchParams(location.search).get('auto')){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  (async()=>{for(;;){await wait(2500);await toPlanta();for(const u of UNITS){await wait(1400);select(u)}await wait(2000);await toPortada()}})();
+}
+</script>
+</body>
+</html>
