@@ -20,7 +20,7 @@ a{color:inherit}
 .frame{position:fixed;inset:0;overflow:hidden;touch-action:none}
 .stage{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*16/9));height:max(100vh,calc(100vw*9/16));transform:translate(calc(-50% + var(--ox,0px)),-50%);transition:transform .6s ease}
 .stage.drag{transition:none}
-.stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
+.stage>img,.stage>video,.stage>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
 .stage>.on{opacity:1}
 .stage>video{transition:none}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(10,6,12,.72) 0,rgba(10,6,12,.28) 42%,rgba(10,6,12,0) 62%),linear-gradient(180deg,rgba(10,6,12,.5) 0,rgba(10,6,12,0) 22%);transition:opacity .5s}
@@ -57,11 +57,24 @@ body[data-s="portada"] #sPortada,body[data-s="terraza"] #sTerraza,body[data-s="a
 
 /* Pines */
 .pins{position:absolute;inset:0;pointer-events:none}
-.pin{position:absolute;transform:translate(-50%,-50%) scale(.6);width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--plum);font-family:var(--display);font-size:1.25rem;font-weight:600;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:transform .2s,opacity .3s,background .15s,color .15s}
-body[data-s="planta"][data-lvl="pb"] .pin[data-g="pb"],body[data-s="planta"][data-lvl="pa"] .pin[data-g="pa"],body[data-s="acceso"] .pin[data-g="acceso"]{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.pin{position:absolute;transform:translate(-50%,-50%) scale(.6);width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--plum);font-family:var(--body);font-size:1.05rem;font-weight:600;line-height:1;font-variant-numeric:lining-nums tabular-nums;display:grid;place-items:center;padding:0;box-shadow:0 0 0 6px rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:transform .2s,opacity .3s,background .15s,color .15s,box-shadow .2s}
+.pin::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:ping 2.6s ease-out infinite;pointer-events:none}
+@keyframes ping{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.7);opacity:0}}
+body[data-s="planta"][data-lvl="pb"] .pin[data-g="pb"],body[data-s="planta"][data-lvl="pa"] .pin[data-g="pa"],body[data-s="planta"][data-lvl="tc"] .pin[data-g="tc"]{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .pin:hover,.pin:focus-visible{transform:translate(-50%,-50%) scale(1.12)!important}
-.pin[aria-pressed="true"]{background:var(--gold);color:var(--plum);border-color:var(--gold)}
-.pin[data-g="acceso"]{width:32px;height:32px;font-size:1rem;background:#fff;color:var(--plum)}
+.pin[aria-pressed="true"]{background:var(--gold);box-shadow:0 0 0 6px rgba(212,178,122,.35),0 6px 18px rgba(0,0,0,.55)}
+.pin[aria-pressed="true"]::after{animation:none;opacity:0}
+.pin[data-g="tc"]{width:auto;padding:0 16px;border-radius:999px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+.pin[data-g="tc"]::after{border-radius:999px}
+@media (prefers-reduced-motion:reduce){.pin::after{animation:none;opacity:0}}
+body[data-s="acceso"] .frame{cursor:grab}
+.segs{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 10px 0}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:999px;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--plum)}
+.seg i{width:10px;height:10px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.25)}
+.pano img{transition:opacity .25s}
+.pano img.sw{opacity:.25}
 
 /* Planta: niveles y ficha corta */
 .levels{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-50%);display:grid;gap:6px;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s}
@@ -121,8 +134,9 @@ body.pan .swipe{display:inline}
     <img data-k="portada" class="on" src="media/portada.jpg" alt="Vista aérea de Alhelí Residencias al atardecer, con la terraza comunal iluminada">
     <img data-k="pb" src="media/planta-pb.jpg" alt="Planta baja de Alhelí vista desde arriba, sin cubierta, con sus cuatro departamentos amoblados">
     <img data-k="pa" src="media/planta-pa.jpg" alt="Planta alta de Alhelí vista desde arriba, sin cubierta, con sus seis departamentos amoblados">
+    <img data-k="tc" src="media/planta-tc.jpg" alt="Nivel de terraza de Alhelí visto desde arriba, con la sala exterior, el comedor y el bar">
     <img data-k="terraza" src="media/terraza.jpg" alt="Terraza comunal de Alhelí bajo la pérgola, al atardecer">
-    <img data-k="acceso" src="media/acceso.jpg" alt="Alhelí vista desde la calle, con el acceso iluminado">
+    <canvas id="orb" data-k="acceso" width="1280" height="720" role="img" aria-label="Vista aérea de Alhelí que gira alrededor del edificio"></canvas>
     <video id="clip" muted playsinline preload="auto"></video>
     <div class="pins" id="pins"></div>
   </div>
@@ -134,7 +148,7 @@ body.pan .swipe{display:inline}
   <nav class="tabs" aria-label="Vistas">
     <button data-go="planta" aria-pressed="false">Departamentos</button>
     <button data-go="terraza" aria-pressed="false">Terraza</button>
-    <button data-go="acceso" aria-pressed="false">Acceso</button>
+    <button data-go="acceso" aria-pressed="false">Exterior</button>
   </nav>
   <a class="pill solid" href="../#departamentos">Showroom</a>
 </header>
@@ -155,17 +169,19 @@ body.pan .swipe{display:inline}
     <p class="eyebrow">Tercer nivel</p>
     <h2>Terraza comunal</h2>
     <p>Sala exterior, comedor y bar bajo una pérgola, con vista a los jardines.</p>
+    <p><button class="pill solid" id="tWalk">Recorrer la terraza</button></p>
     <div class="spots"><button class="spot" data-lb="../img/r-terraza.jpg" data-cap="Terraza comunal, render del proyecto"><img src="../img/r-terraza.jpg" alt=""><span><b>Ver la terraza</b><small>Render del proyecto</small></span></button></div>
   </section>
 
   <section class="scene" id="sAcceso">
-    <p class="eyebrow">A nivel de calle</p>
-    <h2>Acceso y jardines</h2>
-    <p>Toque un punto para ver cada espacio.</p>
+    <p class="eyebrow">Vista exterior</p>
+    <h2>El edificio completo</h2>
+    <p>Arrastre hacia los lados para girar alrededor del edificio.</p>
     <div class="spots" id="spots"></div>
   </section>
 
   <div class="levels" role="group" aria-label="Planta">
+    <button data-lvl="tc" aria-pressed="false">Terraza</button>
     <button data-lvl="pa" aria-pressed="false">Planta alta</button>
     <button data-lvl="pb" aria-pressed="true">Planta baja</button>
   </div>
@@ -189,6 +205,7 @@ body.pan .swipe{display:inline}
       <div class="dial" id="dial" style="--a:90"><i></i><span><b id="deg">90°</b><small>de 180° · arrastre para mirar</small></span></div>
       <img id="panoImg" alt="" draggable="false">
     </div>
+    <div class="segs" id="wSegs"><div class="seg" id="wRooms" role="group" aria-label="Ambiente"></div><div class="seg" id="wStyles" role="group" aria-label="Diseño interior"></div></div>
     <div class="foot"><div><p class="eyebrow" id="wEyebrow"></p><h3 id="wTitle"></h3></div><button class="pill solid" id="wFicha">Ver ficha</button></div>
   </div>
 </div>
@@ -234,8 +251,8 @@ const SPOTS=[
   {n:3,t:'Jardines',s:'Acceso secundario',img:'../img/r-jardines.jpg',x:86,y:68},
 ];
 /* Clips entre escenas. Cada uno sirve en los dos sentidos: el regreso es el mismo clip invertido. Sin clip, las fotos se funden. */
-const CLIPS={'portada>planta':['portada-a-pb.mp4','pb-a-portada.mp4'],'portada>terraza':['portada-a-terraza.mp4','terraza-a-portada.mp4'],'terraza>acceso':['terraza-a-acceso.mp4','acceso-a-terraza.mp4']};
-const NIVEL={pb:'Planta baja',pa:'Planta alta'};
+const CLIPS={'portada>planta':['portada-a-pb.mp4','pb-a-portada.mp4'],'portada>terraza':['portada-a-terraza.mp4','terraza-a-portada.mp4']};
+const NIVEL={pb:'Planta baja',pa:'Planta alta',tc:'Terraza'};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const body=document.body,clip=$('#clip');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -244,18 +261,18 @@ const dorms=u=>u.dorm+(u.dorm>1?' dormitorios':' dormitorio');
 const st={s:'portada',lvl:'pb',u:null,busy:false};
 const key=s=>s==='planta'?st.lvl:s;
 /* En pantallas angostas la escena es más ancha que la ventana: se centra en lo importante de cada vista y se arrastra con el dedo */
-const stage=$('#stage'),FOC={portada:50,pb:40,pa:48,terraza:42,acceso:52};let ox=0;
+const stage=$('#stage'),FOC={portada:50,pb:40,pa:48,tc:40,terraza:42,acceso:50};let ox=0;
 const slack=()=>Math.max(0,(stage.offsetWidth-innerWidth)/2);
 function setOx(v){const m=slack();ox=Math.max(-m,Math.min(m,v));stage.style.setProperty('--ox',ox+'px');body.classList.toggle('pan',m>4)}
 const aim=x=>setOx((.5-x/100)*stage.offsetWidth);
 let g0=null,dragged=false;const frame=$('.frame');
-frame.addEventListener('pointerdown',e=>{if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
-addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;if(!g0.m&&Math.abs(d)<8)return;g0.m=true;stage.classList.add('drag');setOx(g0.o+d)});
+frame.addEventListener('pointerdown',e=>{if(st.s==='acceso'){spin(false);g0={x:e.clientX,o:ox,oi,m:false,orb:true}}else if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
+addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;if(!g0.m&&Math.abs(d)<8)return;g0.m=true;if(g0.orb){oi=g0.oi-d*OF/(Math.max(innerWidth,600)*1.4);oDraw();return}stage.classList.add('drag');setOx(g0.o+d)});
 addEventListener('pointerup',()=>{if(g0&&g0.m){dragged=true;setTimeout(()=>dragged=false,60)}g0=null;stage.classList.remove('drag')});
 addEventListener('pointercancel',()=>{g0=null;stage.classList.remove('drag')});
 frame.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('resize',()=>aim(FOC[key(st.s)]??50));
-const show=k=>$$('#stage>img').forEach(i=>i.classList.toggle('on',i.dataset.k===k));
+const show=k=>$$('#stage>[data-k]').forEach(i=>i.classList.toggle('on',i.dataset.k===k));
 
 /* Va de una escena a otra: con clip si existe para ese par, con fundido si no. La foto de destino queda fija al terminar. */
 function go(to){
@@ -263,7 +280,7 @@ function go(to){
   const from=st.s; select(null);
   if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
   const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
-  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=0;oDraw();spin(true)}else spin(false);
     $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
   st.busy=true; body.dataset.s='vuelo';
   if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
@@ -285,8 +302,16 @@ function select(u){
 }
 const pin=(g,o,label,fn)=>{const b=document.createElement('button');b.className='pin';b.dataset.g=g;b.textContent=o.n;b.style.left=o.x+'%';b.style.top=o.y+'%';b.setAttribute('aria-label',label);b.onclick=fn;$('#pins').appendChild(b);return b};
 UNITS.forEach(u=>{const b=pin(u.g,u,'Departamento '+u.n,()=>select(u));b.dataset.n=u.n;b.setAttribute('aria-pressed','false')});
-SPOTS.forEach(s=>{pin('acceso',s,s.t,()=>lightbox(s.img,s.t+', render del proyecto'));
+pin('tc',{n:'Recorrer',x:39,y:53},'Recorrer la terraza comunal',()=>walkTerraza());
+SPOTS.forEach(s=>{
   const b=document.createElement('button');b.className='spot';b.innerHTML=`<img src="${s.img}" alt=""><span><b>${s.t}</b><small>${s.s}</small></span>`;b.onclick=()=>lightbox(s.img,s.t+', render del proyecto');$('#spots').appendChild(b)});
+
+/* Giro exterior: 96 fotos alrededor del edificio; arrastrar cambia de foto. La primera es la misma vista de la portada. */
+const orb=$('#orb'),octx=orb.getContext('2d'),OF=96,OFR=[];let oi=0,oT=null;
+function oDraw(){const im=OFR[((Math.round(oi)%OF)+OF)%OF];if(im&&im.complete&&im.naturalWidth)octx.drawImage(im,0,0,orb.width,orb.height)}
+function oLoad(){if(OFR.length)return;for(let i=0;i<OF;i++){const im=new Image();im.onload=()=>{if(i===0||st.s==='acceso')oDraw()};im.src='media/giro/'+String(i).padStart(3,'0')+'.jpg';OFR.push(im)}}
+function spin(on){clearInterval(oT);oT=null;if(on&&!reduce)oT=setInterval(()=>{oi+=.2;oDraw()},50)}
+setTimeout(oLoad,1200);
 
 /* Ventanas */
 const open=id=>{$$('.modal-bg').forEach(m=>m.classList.toggle('on',m.id===id));body.classList.add('modal')};
@@ -297,8 +322,23 @@ function lightbox(src,cap){$('#lbImg').src=src;$('#lbImg').alt=cap;$('#lbCap').t
 const pano=$('#pano'),pimg=$('#panoImg');let px=.5;
 function panTo(f){px=Math.max(0,Math.min(1,f));const span=pimg.offsetWidth-pano.offsetWidth;pimg.style.transform=`translateX(${-px*Math.max(0,span)}px)`;
   const vis=pimg.offsetWidth?pano.offsetWidth/pimg.offsetWidth*180:180,a=Math.round(vis/2+px*(180-vis));$('#deg').textContent=a+'°';$('#dial').style.setProperty('--a',a-90)}
-function walk(u){$('#wEyebrow').textContent=`Departamento ${u.n} · ${NIVEL[u.g]}`;$('#wTitle').textContent='Sala, comedor y cocina';
-  pimg.alt=`Interior del departamento ${u.n}: sala, comedor y cocina`;pimg.onload=()=>panTo(.5);pimg.src=`media/d${u.n}-sala.jpg`;open('mWalk');requestAnimationFrame(()=>panTo(.5))}
+const ROOMS=[['sala','Sala y comedor'],['cocina','Cocina'],['dorm','Dormitorio']],STYLES=[['1','Cálido','#c9a77c'],['2','Nórdico','#e9e6df'],['3','Oscuro','#3a3432']];
+const W={u:null,room:'sala',style:'1'};
+const segBtn=(box,list,key)=>list.forEach(([v,t,c])=>{const b=document.createElement('button');b.dataset.v=v;b.innerHTML=(c?`<i style="background:${c}"></i>`:'')+t;b.onclick=()=>{W[key]=v;setPano(key==='style')};$(box).appendChild(b)});
+segBtn('#wRooms',ROOMS,'room');segBtn('#wStyles',STYLES,'style');
+/* Cambia la foto del recorrido: al cambiar de diseño la mirada no se mueve; al cambiar de ambiente vuelve al centro */
+function setPano(keep){
+  const u=W.u,src=u?`media/d${u.n}-${W.room}-${W.style}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
+  $('#wSegs').hidden=!u;$('#wFicha').hidden=!u;
+  $$('#wRooms button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.room)));
+  $$('#wStyles button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.style)));
+  $('#wEyebrow').textContent=u?`Departamento ${u.n} · ${NIVEL[u.g]}`:'Tercer nivel';$('#wTitle').textContent=u?room[1]:'Terraza comunal';
+  pimg.alt=u?`Interior del departamento ${u.n}: ${room[1].toLowerCase()}`:'Terraza comunal bajo la pérgola';
+  if(!keep)px=.5;pimg.classList.add('sw');
+  const pre=new Image();pre.onload=pre.onerror=()=>{pimg.onload=()=>{panTo(px);pimg.classList.remove('sw')};pimg.src=src};pre.src=src;
+}
+function walk(u){W.u=u;W.room='sala';open('mWalk');setPano(false)}
+function walkTerraza(){W.u=null;open('mWalk');setPano(false)}
 let d0=null;
 pano.onpointerdown=e=>{d0={x:e.clientX,p:px};pano.classList.add('drag');pano.setPointerCapture(e.pointerId)};
 pano.onpointermove=e=>{if(!d0)return;const span=Math.max(1,pimg.offsetWidth-pano.offsetWidth);panTo(d0.p-(e.clientX-d0.x)/span)};
@@ -307,7 +347,7 @@ pano.tabIndex=0;pano.onkeydown=e=>{if(e.key==='ArrowLeft')panTo(px-.08);if(e.key
 addEventListener('resize',()=>panTo(px));
 
 function ficha(u){
-  const fotos=[[`media/d${u.n}-sala.jpg`,'Sala'],[`media/d${u.n}-cocina.jpg`,'Cocina y comedor'],[`media/d${u.n}-dorm.jpg`,'Dormitorio']];
+  const fotos=ROOMS.map(r=>[`media/d${u.n}-${r[0]}-${W.style}.jpg`,r[1]]);
   const pick=i=>{$('#fBig').src=fotos[i][0];$('#fBig').alt=`${fotos[i][1]} del departamento ${u.n}`;$$('#fThumbs button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))};
   $('#fThumbs').innerHTML='';fotos.forEach((f,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',f[1]);b.innerHTML=`<img src="${f[0]}" alt="">`;b.onclick=()=>pick(i);$('#fThumbs').appendChild(b)});
   $('#fEyebrow').textContent=`Departamento ${u.n} · ${NIVEL[u.g]}`;$('#fTitle').textContent=`Residencia de ${dorms(u)}`;
@@ -316,6 +356,7 @@ function ficha(u){
 }
 $('#cWalk').onclick=()=>st.u&&walk(st.u);
 $('#cFicha').onclick=$('#wFicha').onclick=()=>st.u&&ficha(st.u);
+$('#tWalk').onclick=walkTerraza;
 $$('[data-close]').forEach(b=>b.onclick=close);
 $$('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -329,10 +370,15 @@ select(null);aim(FOC.portada);
 if(new URLSearchParams(location.search).get('auto')){
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),U=n=>UNITS.find(u=>u.n===n);
   const sweep=async()=>{for(let i=0;i<=40;i++){panTo(.5+.5*Math.sin(i/40*Math.PI*2));await wait(60)}};
+  const tour=async n=>{select(U(n));await wait(1000);walk(U(n));await wait(1200);await sweep();
+    for(const v of ['2','3','1']){W.style=v;setPano(true);await wait(1500)}
+    for(const r of ['cocina','dorm']){W.room=r;setPano(false);await wait(1100);await sweep()}
+    ficha(U(n));await wait(2200);close()};
   (async()=>{for(;;){
-    await wait(2500);await go('planta');await wait(900);select(U(1));await wait(1100);walk(U(1));await wait(900);await sweep();ficha(U(1));await wait(2200);close();
-    await wait(500);setLevel('pa');await wait(900);select(U(9));await wait(1000);walk(U(9));await wait(900);await sweep();ficha(U(9));await wait(2200);close();
-    await wait(500);await go('terraza');await wait(2600);await go('acceso');await wait(2600);await go('portada');
+    await wait(2500);await go('planta');await wait(900);await tour(1);
+    await wait(500);setLevel('pa');await wait(900);await tour(9);
+    await wait(500);setLevel('tc');await wait(1200);walkTerraza();await wait(1200);await sweep();close();
+    await wait(500);await go('terraza');await wait(2400);await go('acceso');await wait(24000);await go('portada');
   }})();
 }
 </script>
