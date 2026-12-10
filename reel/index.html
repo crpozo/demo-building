@@ -17,8 +17,9 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 /* Escenario 16:9 que cubre la ventana: fotos, video y pines comparten el mismo marco */
-.frame{position:fixed;inset:0;overflow:hidden}
-.stage{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*16/9));height:max(100vh,calc(100vw*9/16));transform:translate(-50%,-50%)}
+.frame{position:fixed;inset:0;overflow:hidden;touch-action:none}
+.stage{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*16/9));height:max(100vh,calc(100vw*9/16));transform:translate(calc(-50% + var(--ox,0px)),-50%);transition:transform .6s ease}
+.stage.drag{transition:none}
 .stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
 .stage>.on{opacity:1}
 .stage>video{transition:none}
@@ -74,12 +75,14 @@ body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events
 .card h2{font-family:var(--display);font-weight:500;font-size:1.45rem;margin:0}
 .card p{margin:2px 0 0;color:var(--soft);font-size:.8rem}
 .card .acts{display:grid;gap:6px}
+.swipe{display:none}
+body.pan .swipe{display:inline}
 .card .hint{grid-column:2/-1;font-size:.9rem;color:var(--soft)}
 
 /* Ventanas: recorrido interior y ficha */
 .modal-bg{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .3s}
 .modal-bg.on{opacity:1;pointer-events:auto}
-.win{width:min(860px,100%);background:rgba(21,14,23,.86);border:1px solid var(--line);border-radius:16px;padding:10px;position:relative}
+.win{max-height:94vh;overflow:auto;width:min(860px,100%);background:rgba(21,14,23,.86);border:1px solid var(--line);border-radius:16px;padding:10px;position:relative}
 .x{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--glass);z-index:2;line-height:1}
 .pano{position:relative;aspect-ratio:3/2;width:min(100%,calc(62vh*1.5));margin:0 auto;overflow:hidden;border-radius:10px;cursor:grab;touch-action:pan-y;background:#000}
 .pano.drag{cursor:grabbing}
@@ -107,7 +110,7 @@ body[data-s="planta"] .card{opacity:1;transform:translate(-50%,0);pointer-events
 .lb figcaption{margin-top:10px;color:var(--soft);font-size:.8rem;text-align:center}
 .lb figure{margin:0;position:relative}
 .credit{position:fixed;right:clamp(12px,3vw,40px);bottom:14px;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);z-index:3}
-@media (max-width:640px){.tabs button{padding:7px 9px;font-size:.62rem;letter-spacing:.06em}.brand{font-size:.95rem;letter-spacing:.2em}.top .pill{display:none}.card{grid-template-columns:auto 1fr}.card .acts{grid-column:1/-1;grid-auto-flow:column}.credit{display:none}.stats dt{font-size:1.4rem}}
+@media (max-width:640px){.top{gap:8px;padding:14px 12px}.tabs button{padding:7px 8px!important;font-size:.58rem!important}.scene h1{font-size:2.7rem}.stats{gap:16px;margin-top:18px;padding-top:14px}.levels{top:auto;bottom:calc(clamp(16px,5vh,48px) + 150px);transform:none}.spot img{width:48px;height:34px}.tabs button{padding:7px 9px;font-size:.62rem;letter-spacing:.06em}.brand{font-size:.95rem;letter-spacing:.2em}.top .pill{display:none}.card{grid-template-columns:auto 1fr}.card .acts{grid-column:1/-1;grid-auto-flow:column}.credit{display:none}.stats dt{font-size:1.4rem}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
 </head>
@@ -240,6 +243,18 @@ const m2=v=>v.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDig
 const dorms=u=>u.dorm+(u.dorm>1?' dormitorios':' dormitorio');
 const st={s:'portada',lvl:'pb',u:null,busy:false};
 const key=s=>s==='planta'?st.lvl:s;
+/* En pantallas angostas la escena es más ancha que la ventana: se centra en lo importante de cada vista y se arrastra con el dedo */
+const stage=$('#stage'),FOC={portada:50,pb:40,pa:48,terraza:42,acceso:52};let ox=0;
+const slack=()=>Math.max(0,(stage.offsetWidth-innerWidth)/2);
+function setOx(v){const m=slack();ox=Math.max(-m,Math.min(m,v));stage.style.setProperty('--ox',ox+'px');body.classList.toggle('pan',m>4)}
+const aim=x=>setOx((.5-x/100)*stage.offsetWidth);
+let g0=null,dragged=false;const frame=$('.frame');
+frame.addEventListener('pointerdown',e=>{if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
+addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;if(!g0.m&&Math.abs(d)<8)return;g0.m=true;stage.classList.add('drag');setOx(g0.o+d)});
+addEventListener('pointerup',()=>{if(g0&&g0.m){dragged=true;setTimeout(()=>dragged=false,60)}g0=null;stage.classList.remove('drag')});
+addEventListener('pointercancel',()=>{g0=null;stage.classList.remove('drag')});
+frame.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault()}},true);
+addEventListener('resize',()=>aim(FOC[key(st.s)]??50));
 const show=k=>$$('#stage>img').forEach(i=>i.classList.toggle('on',i.dataset.k===k));
 
 /* Va de una escena a otra: con clip si existe para ese par, con fundido si no. La foto de destino queda fija al terminar. */
@@ -248,7 +263,7 @@ function go(to){
   const from=st.s; select(null);
   if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
   const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
-  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));clip.classList.remove('on');body.dataset.s=to;st.busy=false;
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;
     $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
   st.busy=true; body.dataset.s='vuelo';
   if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
@@ -259,13 +274,13 @@ function go(to){
     clip.play().catch(end);setTimeout(end,9000);              /* respaldo si el video no llega a cargar */
   });
 }
-function setLevel(l){st.lvl=l;body.dataset.lvl=l;if(st.s==='planta')show(l);select(null);$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===l)))}
+function setLevel(l){st.lvl=l;body.dataset.lvl=l;if(st.s==='planta'){show(l);aim(FOC[l])}select(null);$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===l)))}
 
 function select(u){
   st.u=u;$$('.pin[data-n]').forEach(p=>p.setAttribute('aria-pressed',String(!!u&&+p.dataset.n===u.n)));
   $('#cActs').hidden=!u;
-  if(!u){$('#cNum').textContent='·';$('#cTxt').innerHTML='<p class="hint">Toque un número sobre la planta para ver el departamento.</p>';return}
-  $('#cNum').textContent=u.n;
+  if(!u){$('#cNum').textContent='·';$('#cTxt').innerHTML='<p class="hint">Toque un número sobre la planta para ver el departamento.<span class="swipe"> Deslice para moverse por la planta.</span></p>';return}
+  $('#cNum').textContent=u.n;aim(u.x);
   $('#cTxt').innerHTML=`<h2>Departamento ${u.n}</h2><p>${NIVEL[u.g]} · ${dorms(u)} · ${m2(u.cub)} cubiertos</p>`;
 }
 const pin=(g,o,label,fn)=>{const b=document.createElement('button');b.className='pin';b.dataset.g=g;b.textContent=o.n;b.style.left=o.x+'%';b.style.top=o.y+'%';b.setAttribute('aria-label',label);b.onclick=fn;$('#pins').appendChild(b);return b};
@@ -308,7 +323,7 @@ $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $$('[data-lb]').forEach(b=>b.onclick=()=>lightbox(b.dataset.lb,b.dataset.cap));
 $$('.levels button').forEach(b=>b.onclick=()=>setLevel(b.dataset.lvl));
 $('#brand').onclick=()=>go('portada');
-select(null);
+select(null);aim(FOC.portada);
 
 /* ?auto=1 recorre todo solo, para grabar el reel */
 if(new URLSearchParams(location.search).get('auto')){
