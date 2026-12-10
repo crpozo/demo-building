@@ -67,9 +67,10 @@ body[data-s="planta"][data-lvl="pb"] .pin[data-g="pb"],body[data-s="planta"][dat
 .pin[data-g="tc"]{width:auto;padding:0 16px;border-radius:999px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
 .pin[data-g="tc"]::after{border-radius:999px}
 @media (prefers-reduced-motion:reduce){.pin::after{animation:none;opacity:0}}
-body[data-s="acceso"] .frame{cursor:grab}
+body[data-s="acceso"] .frame{cursor:grab;touch-action:none}
+.views{display:inline-flex;margin:4px 0 12px}
 .segs{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 10px 0}
-.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:999px;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--plum)}
 .seg i{width:10px;height:10px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.25)}
@@ -115,7 +116,7 @@ body.pan .swipe{display:inline}
 .fic dt{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 .fic dd{margin:2px 0 0;font-size:1.05rem}
 .fic .pill{display:block}
-.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
 .thumbs button{border:2px solid transparent;border-radius:8px;padding:0;overflow:hidden;background:none;aspect-ratio:16/10}
 .thumbs button[aria-pressed="true"]{border-color:#fff}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -176,7 +177,8 @@ body.pan .swipe{display:inline}
   <section class="scene" id="sAcceso">
     <p class="eyebrow">Vista exterior</p>
     <h2>El edificio completo</h2>
-    <p>Arrastre hacia los lados para girar alrededor del edificio.</p>
+    <p>Arrastre en cualquier dirección: hacia los lados gira alrededor del edificio; hacia abajo sube la cámara hasta verlo desde arriba.</p>
+    <div class="seg views" id="oViews" role="group" aria-label="Altura de la cámara"><button data-el="0" aria-pressed="true">Frente</button><button data-el="1" aria-pressed="false">Alta</button><button data-el="2" aria-pressed="false">Desde arriba</button></div>
     <div class="spots" id="spots"></div>
   </section>
 
@@ -266,10 +268,15 @@ const slack=()=>Math.max(0,(stage.offsetWidth-innerWidth)/2);
 function setOx(v){const m=slack();ox=Math.max(-m,Math.min(m,v));stage.style.setProperty('--ox',ox+'px');body.classList.toggle('pan',m>4)}
 const aim=x=>setOx((.5-x/100)*stage.offsetWidth);
 let g0=null,dragged=false;const frame=$('.frame');
-frame.addEventListener('pointerdown',e=>{if(st.s==='acceso'){spin(false);g0={x:e.clientX,o:ox,oi,m:false,orb:true}}else if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
-addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;if(!g0.m&&Math.abs(d)<8)return;g0.m=true;if(g0.orb){oi=g0.oi-d*OF/(Math.max(innerWidth,600)*1.4);oDraw();return}stage.classList.add('drag');setOx(g0.o+d)});
-addEventListener('pointerup',()=>{if(g0&&g0.m){dragged=true;setTimeout(()=>dragged=false,60)}g0=null;stage.classList.remove('drag')});
-addEventListener('pointercancel',()=>{g0=null;stage.classList.remove('drag')});
+frame.addEventListener('pointerdown',e=>{if(st.s==='acceso'){if(e.target.closest('button,a'))return;spin(false);oV=0;g0={x:e.clientX,y:e.clientY,o:ox,oi,el:oEl,m:false,orb:true,lx:e.clientX,lt:performance.now()};try{frame.setPointerCapture(e.pointerId)}catch(_){}}else if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
+addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;
+  if(g0.orb){const dy=e.clientY-g0.y;if(!g0.m&&Math.hypot(d,dy)<6)return;g0.m=true;
+    /* el edificio sigue al dedo: arrastrar a la derecha lo gira a la derecha; arrastrar hacia abajo sube la cámara */
+    oi=g0.oi+d*OK();oEl=Math.max(0,Math.min(2,g0.el+dy/(Math.max(innerHeight,420)*.32)));
+    const t=performance.now();if(t>g0.lt){oV=Math.max(-2.2,Math.min(2.2,(e.clientX-g0.lx)*OK()/Math.max(8,t-g0.lt)*16));g0.lx=e.clientX;g0.lt=t}oDirty();return}
+  if(!g0.m&&Math.abs(d)<8)return;g0.m=true;stage.classList.add('drag');setOx(g0.o+d)});
+addEventListener('pointerup',()=>{if(g0&&g0.m){dragged=true;setTimeout(()=>dragged=false,60)}if(g0&&g0.orb)oRelease();g0=null;stage.classList.remove('drag')});
+addEventListener('pointercancel',()=>{if(g0&&g0.orb)oRelease();g0=null;stage.classList.remove('drag')});
 frame.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('resize',()=>aim(FOC[key(st.s)]??50));
 const show=k=>$$('#stage>[data-k]').forEach(i=>i.classList.toggle('on',i.dataset.k===k));
@@ -280,7 +287,7 @@ function go(to){
   const from=st.s; select(null);
   if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
   const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
-  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=0;oDraw();spin(true)}else spin(false);
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=0;oEl=oTo=0;oV=0;oLoad(1);oDirty();spin(true)}else spin(false);
     $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
   st.busy=true; body.dataset.s='vuelo';
   if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
@@ -306,12 +313,37 @@ pin('tc',{n:'Recorrer',x:39,y:53},'Recorrer la terraza comunal',()=>walkTerraza(
 SPOTS.forEach(s=>{
   const b=document.createElement('button');b.className='spot';b.innerHTML=`<img src="${s.img}" alt=""><span><b>${s.t}</b><small>${s.s}</small></span>`;b.onclick=()=>lightbox(s.img,s.t+', render del proyecto');$('#spots').appendChild(b)});
 
-/* Giro exterior: 96 fotos alrededor del edificio; arrastrar cambia de foto. La primera es la misma vista de la portada. */
-const orb=$('#orb'),octx=orb.getContext('2d'),OF=96,OFR=[];let oi=0,oT=null;
-function oDraw(){const im=OFR[((Math.round(oi)%OF)+OF)%OF];if(im&&im.complete&&im.naturalWidth)octx.drawImage(im,0,0,orb.width,orb.height)}
-function oLoad(){if(OFR.length)return;for(let i=0;i<OF;i++){const im=new Image();im.onload=()=>{if(i===0||st.s==='acceso')oDraw()};im.src='media/giro/'+String(i).padStart(3,'0')+'.jpg';OFR.push(im)}}
-function spin(on){clearInterval(oT);oT=null;if(on&&!reduce)oT=setInterval(()=>{oi+=.2;oDraw()},50)}
-setTimeout(oLoad,1200);
+/* Vista exterior libre: dos anillos de 144 fotos alrededor del edificio (a media altura y desde lo alto) y una foto cenital que se rota.
+   Arrastrar a los lados cambia de foto; arrastrar en vertical funde un anillo con el siguiente. La foto 0 es la vista de la portada. */
+const orb=$('#orb'),octx=orb.getContext('2d'),OF=144,OFR=[[],[]],OTOP=new Image();
+let oi=0,oEl=0,oTo=0,oV=0,oT=null,oRaf=0,oAuto=false;
+const OK=()=>OF/(Math.max(innerWidth,600)*1.25);
+const oFrame=(l,i)=>{const im=OFR[l][((i%OF)+OF)%OF];return im&&im.complete&&im.naturalWidth?im:null};
+/* la foto más cercana ya cargada, para que nunca se vea un hueco mientras bajan las demás */
+const oNear=(l,i)=>{for(let k=0;k<OF/2;k++){const a=oFrame(l,i+k)||oFrame(l,i-k);if(a)return a}return null};
+function oLayer(l,a){if(a<=.002)return;octx.globalAlpha=a;const W=orb.width,H=orb.height;
+  if(l<2){const im=oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}
+  else if(OTOP.complete&&OTOP.naturalWidth){const d=Math.hypot(W,H)*1.02;octx.save();octx.translate(W/2,H/2);octx.rotate(-oi/OF*Math.PI*2);octx.drawImage(OTOP,-d/2,-d/2,d,d);octx.restore()}
+  octx.globalAlpha=1}
+function oDraw(){const lo=Math.min(1,Math.floor(oEl)),f=oEl-lo,t=f<.3?0:f>.7?1:(f-.3)/.4;
+  if(t<1)oLayer(lo,1);else oLayer(lo+1,1);if(t>0&&t<1)oLayer(lo+1,t);
+  const v=String(Math.round(oEl));$$('#oViews button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.el===v)))}
+function oTick(){oRaf=0;let more=false;
+  if(!g0||!g0.orb){
+    if(Math.abs(oV)>.02){oi+=oV;oV*=.93;more=true}else if(oAuto&&oEl<1.5){oi+=.12;more=true}
+    if(Math.abs(oTo-oEl)>.004){oEl+=(oTo-oEl)*.16;more=true}else oEl=oTo}
+  oDraw();if(more&&st.s==='acceso')oDirty()}
+function oDirty(){if(!oRaf)oRaf=requestAnimationFrame(oTick)}
+function oRelease(){if(g0&&performance.now()-g0.lt>90)oV=0;oTo=Math.round(oEl);oDirty()}
+function oLoad(l){if(OFR[l].length)return;if(l===1)OTOP.src='media/top.jpg';
+  const dir=l?'media/giro2/':'media/giro/',order=[];for(let st2=16;st2>=1;st2/=2)for(let i=0;i<OF;i+=st2)if(!order.includes(i))order.push(i);
+  OFR[l]=Array.from({length:OF},()=>null);let k=0;
+  const next=()=>{if(k>=order.length)return;const i=order[k++],im=new Image();im.onload=im.onerror=()=>{if(st.s==='acceso')oDirty();next()};im.src=dir+String(i).padStart(3,'0')+'.jpg';OFR[l][i]=im};
+  for(let c=0;c<6;c++)next()}
+function spin(on){oAuto=on&&!reduce;if(oAuto)oDirty()}
+OTOP.onload=()=>{if(st.s==='acceso')oDirty()};
+$$('#oViews button').forEach(b=>b.onclick=()=>{spin(false);oTo=+b.dataset.el;oDirty()});
+setTimeout(()=>oLoad(0),1200);
 
 /* Ventanas */
 const open=id=>{$$('.modal-bg').forEach(m=>m.classList.toggle('on',m.id===id));body.classList.add('modal')};
@@ -322,10 +354,14 @@ function lightbox(src,cap){$('#lbImg').src=src;$('#lbImg').alt=cap;$('#lbCap').t
 const pano=$('#pano'),pimg=$('#panoImg');let px=.5;
 function panTo(f){px=Math.max(0,Math.min(1,f));const span=pimg.offsetWidth-pano.offsetWidth;pimg.style.transform=`translateX(${-px*Math.max(0,span)}px)`;
   const vis=pimg.offsetWidth?pano.offsetWidth/pimg.offsetWidth*180:180,a=Math.round(vis/2+px*(180-vis));$('#deg').textContent=a+'°';$('#dial').style.setProperty('--a',a-90)}
-const ROOMS=[['sala','Sala y comedor'],['cocina','Cocina'],['dorm','Dormitorio']],STYLES=[['1','Cálido','#c9a77c'],['2','Nórdico','#e9e6df'],['3','Oscuro','#3a3432']];
+/* Ambientes de cada departamento, según el modelo: todos los dormitorios y, donde existe, la sala de estar */
+const DORMS={1:['dm','d1'],2:['dm','d1'],3:['dm','d1'],4:['d1'],5:['dm','d1','d2'],6:['dm','d1'],7:['dm'],8:['d1','d2'],9:['dm','d1','d2'],10:['dm','d1','d2']},ESTAR=[9,10];
+const roomsOf=u=>{const d=DORMS[u.n],m=d.includes('dm'),name=k=>d.length===1?'Dormitorio':k==='dm'?'Dormitorio máster':'Dormitorio '+(d.indexOf(k)+1);
+  return [['sala','Sala y comedor'],['cocina','Cocina'],...(ESTAR.includes(u.n)?[['estar','Sala de estar']]:[]),...d.map(k=>[k,name(k)])]};
+let ROOMS=[['sala','Sala y comedor']];const STYLES=[['1','Cálido','#c9a77c'],['2','Nórdico','#e9e6df'],['3','Oscuro','#3a3432']];
 const W={u:null,room:'sala',style:'1'};
 const segBtn=(box,list,key)=>list.forEach(([v,t,c])=>{const b=document.createElement('button');b.dataset.v=v;b.innerHTML=(c?`<i style="background:${c}"></i>`:'')+t;b.onclick=()=>{W[key]=v;setPano(key==='style')};$(box).appendChild(b)});
-segBtn('#wRooms',ROOMS,'room');segBtn('#wStyles',STYLES,'style');
+segBtn('#wStyles',STYLES,'style');
 /* Cambia la foto del recorrido: al cambiar de diseño la mirada no se mueve; al cambiar de ambiente vuelve al centro */
 function setPano(keep){
   const u=W.u,src=u?`media/d${u.n}-${W.room}-${W.style}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
@@ -337,7 +373,7 @@ function setPano(keep){
   if(!keep)px=.5;pimg.classList.add('sw');
   const pre=new Image();pre.onload=pre.onerror=()=>{pimg.onload=()=>{panTo(px);pimg.classList.remove('sw')};pimg.src=src};pre.src=src;
 }
-function walk(u){W.u=u;W.room='sala';open('mWalk');setPano(false)}
+function walk(u){W.u=u;W.room='sala';ROOMS=roomsOf(u);$('#wRooms').innerHTML='';segBtn('#wRooms',ROOMS,'room');open('mWalk');setPano(false)}
 function walkTerraza(){W.u=null;open('mWalk');setPano(false)}
 let d0=null;
 pano.onpointerdown=e=>{d0={x:e.clientX,p:px};pano.classList.add('drag');pano.setPointerCapture(e.pointerId)};
@@ -347,7 +383,7 @@ pano.tabIndex=0;pano.onkeydown=e=>{if(e.key==='ArrowLeft')panTo(px-.08);if(e.key
 addEventListener('resize',()=>panTo(px));
 
 function ficha(u){
-  const fotos=ROOMS.map(r=>[`media/d${u.n}-${r[0]}-${W.style}.jpg`,r[1]]);
+  const fotos=roomsOf(u).map(r=>[`media/d${u.n}-${r[0]}-${W.style}.jpg`,r[1]]);
   const pick=i=>{$('#fBig').src=fotos[i][0];$('#fBig').alt=`${fotos[i][1]} del departamento ${u.n}`;$$('#fThumbs button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))};
   $('#fThumbs').innerHTML='';fotos.forEach((f,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',f[1]);b.innerHTML=`<img src="${f[0]}" alt="">`;b.onclick=()=>pick(i);$('#fThumbs').appendChild(b)});
   $('#fEyebrow').textContent=`Departamento ${u.n} · ${NIVEL[u.g]}`;$('#fTitle').textContent=`Residencia de ${dorms(u)}`;
@@ -372,7 +408,7 @@ if(new URLSearchParams(location.search).get('auto')){
   const sweep=async()=>{for(let i=0;i<=40;i++){panTo(.5+.5*Math.sin(i/40*Math.PI*2));await wait(60)}};
   const tour=async n=>{select(U(n));await wait(1000);walk(U(n));await wait(1200);await sweep();
     for(const v of ['2','3','1']){W.style=v;setPano(true);await wait(1500)}
-    for(const r of ['cocina','dorm']){W.room=r;setPano(false);await wait(1100);await sweep()}
+    for(const r of roomsOf(U(n)).slice(1).map(r=>r[0])){W.room=r;setPano(false);await wait(1100);await sweep()}
     ficha(U(n));await wait(2200);close()};
   (async()=>{for(;;){
     await wait(2500);await go('planta');await wait(900);await tour(1);
