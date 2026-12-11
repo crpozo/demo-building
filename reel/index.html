@@ -324,12 +324,12 @@ const OK=()=>OF/(Math.max(innerWidth,600)*1.25);
 const oFrame=(l,i)=>{const im=OFR[l][((i%OF)+OF)%OF];return im&&im.complete&&im.naturalWidth?im:null};
 /* la foto más cercana ya cargada, para que nunca se vea un hueco mientras bajan las demás */
 const oNear=(l,i)=>{for(let k=0;k<OF/2;k++){const a=oFrame(l,i+k)||oFrame(l,i-k);if(a)return a}return null};
-/* El giro es un video por altura (288 cuadros, todos completos): arrastrar lo recorre cuadro a cuadro. Las fotos sueltas solo cubren mientras el video baja. */
-const OVID=[null,null],OVF=285,OVR=48;
+/* El giro es un video por altura (704 cuadros sacados de los clips originales): arrastrar lo recorre cuadro a cuadro. Las fotos sueltas solo cubren mientras el video baja. */
+const OVID=[null,null],OVF=704,OVR=48;
 function oVideo(l){if(OVID[l])return;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v._f=-1;OVID[l]=v;
   v.addEventListener('seeked',()=>{v._ok=true;if(st.s==='acceso')oDirty()});v.addEventListener('loadeddata',()=>{v._f=-1;if(st.s==='acceso')oDirty()});
   fetch(l?'media/giro2.mp4':'media/giro.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{})}
-function oSeek(l){const v=OVID[l];if(!v||v.readyState<2)return null;const f=Math.min(OVF-1,((Math.round(oi*2)%(OF*2))+OF*2)%(OF*2));
+function oSeek(l){const v=OVID[l];if(!v||v.readyState<2)return null;const f=((Math.round(oi/OF*OVF)%OVF)+OVF)%OVF;
   if(f!==v._f&&!v.seeking){v._f=f;v.currentTime=(f+.5)/OVR}return v._ok?v:null}
 function oLayer(l,a){if(a<=.002)return;octx.globalAlpha=a;const W=orb.width,H=orb.height;
   if(l<2){const v=oSeek(l),im=v||oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}
