@@ -328,7 +328,7 @@ const oNear=(l,i)=>{for(let k=0;k<OF/2;k++){const a=oFrame(l,i+k)||oFrame(l,i-k)
 const OVID=[null,null],OVF=704,OVR=48;
 function oVideo(l){if(OVID[l])return;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v._f=-1;OVID[l]=v;
   v.addEventListener('seeked',()=>{v._ok=true;if(st.s==='acceso')oDirty()});v.addEventListener('loadeddata',()=>{v._f=-1;if(st.s==='acceso')oDirty()});
-  fetch(l?'media/giro2.mp4':'media/giro.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{})}
+  fetch(l?'media/giro2.mp4?v=704':'media/giro.mp4?v=704').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{})}
 function oSeek(l){const v=OVID[l];if(!v||v.readyState<2)return null;const f=((Math.round(oi/OF*OVF)%OVF)+OVF)%OVF;
   if(f!==v._f&&!v.seeking){v._f=f;v.currentTime=(f+.5)/OVR}return v._ok?v:null}
 function oLayer(l,a){if(a<=.002)return;octx.globalAlpha=a;const W=orb.width,H=orb.height;
