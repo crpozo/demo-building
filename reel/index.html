@@ -355,7 +355,7 @@ function lightbox(src,cap){$('#lbImg').src=src;$('#lbImg').alt=cap;$('#lbCap').t
 /* Recorrido interior: la foto es una franja de 180 grados; arrastrar la desplaza y el dial marca hacia dónde se mira */
 const pano=$('#pano'),pimg=$('#panoImg');let px=.5;
 /* Las fotos de 360 grados son una vuelta completa: se repiten sin fin y px es el centro de la mirada (0,5 = de frente) */
-const proll=$('#panoRoll'),P360={2:['1']};let wrap=false;
+const proll=$('#panoRoll');let wrap=false;
 const rollW=()=>pano.offsetHeight*1.56*3;
 function panTo(f){
   if(wrap){px=f;const w=rollW();proll.style.backgroundPositionX=(pano.offsetWidth/2-px*w)+'px';
@@ -372,7 +372,7 @@ const segBtn=(box,list,key)=>list.forEach(([v,t,c])=>{const b=document.createEle
 segBtn('#wStyles',STYLES,'style');
 /* Cambia la foto del recorrido: al cambiar de diseño la mirada no se mueve; al cambiar de ambiente vuelve al centro */
 function setPano(keep){
-  const u=W.u,full=!!(u&&P360[u.n]&&P360[u.n].includes(W.style)),src=u?`media/d${u.n}-${W.room}-${W.style}${full?'-360':''}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
+  const u=W.u,full=!!u,src=u?`media/d${u.n}-${W.room}-${W.style}${full?'-360':''}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
   $('#wSegs').hidden=!u;$('#wFicha').hidden=!u;
   $$('#wRooms button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.room)));
   $$('#wStyles button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.style)));
