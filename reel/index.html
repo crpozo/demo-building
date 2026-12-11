@@ -290,7 +290,7 @@ function go(to){
   const from=st.s; select(null);
   if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
   const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
-  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=oiT=0;oEl=oTo=0;oV=0;oLoad(1);oDirty();spin(true)}else spin(false);
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=oiT=0;oEl=oTo=0;oV=0;OVID.forEach(o=>{if(o)o.s=1});oLoad(1);oDirty();spin(true)}else spin(false);
     $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
   st.busy=true; body.dataset.s='vuelo';
   if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
@@ -324,15 +324,28 @@ const OK=()=>OF/(Math.max(innerWidth,600)*1.25);
 const oFrame=(l,i)=>{const im=OFR[l][((i%OF)+OF)%OF];return im&&im.complete&&im.naturalWidth?im:null};
 /* la foto más cercana ya cargada, para que nunca se vea un hueco mientras bajan las demás */
 const oNear=(l,i)=>{for(let k=0;k<OF/2;k++){const a=oFrame(l,i+k)||oFrame(l,i-k);if(a)return a}return null};
-/* El giro es un video por altura (704 cuadros sacados de los clips originales): arrastrar lo recorre cuadro a cuadro. Las fotos sueltas solo cubren mientras el video baja. */
-const OVID=[null,null],OVF=704,OVR=48;
-function oVideo(l){if(OVID[l])return;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v._f=-1;OVID[l]=v;
-  v.addEventListener('seeked',()=>{v._ok=true;if(st.s==='acceso')oDirty()});v.addEventListener('loadeddata',()=>{v._f=-1;if(st.s==='acceso')oDirty()});
-  fetch(l?'media/giro2.mp4?v=704':'media/giro.mp4?v=704').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{})}
-function oSeek(l){const v=OVID[l];if(!v||v.readyState<2)return null;const f=((Math.round(oi/OF*OVF)%OVF)+OVF)%OVF;
-  if(f!==v._f&&!v.seeking){v._f=f;v.currentTime=(f+.5)/OVR}return v._ok?v:null}
+/* El giro son dos videos por altura (ida y vuelta, 704 cuadros por vuelta). No se salta de cuadro en cuadro: el video se REPRODUCE
+   hacia donde va el dedo, más rápido o más lento según la distancia que le falta, y el navegador lo muestra tan fluido como cualquier video.
+   Las fotos sueltas solo cubren mientras los videos bajan. */
+const OVID=[null,null],OVF=704,OVR=48,OVD=OVF/OVR;
+function oMk(src){const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+  const k=()=>{if(st.s==='acceso')oDirty()};v.addEventListener('loadeddata',k);v.addEventListener('seeked',k);
+  fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{});return v}
+function oVideo(l){if(OVID[l])return;const n=l?'media/giro2':'media/giro';OVID[l]={v:[oMk(n+'-f.mp4?v=2'),oMk(n+'-r.mp4?v=2')],a:0,d:0,p:0}}
+const oTime=(a,p)=>{const ph=((p/OF)%1+1)%1;return Math.min(OVD-.004,Math.max(0,(a?1-ph:ph)*OVD))};
+function oStop(l){const o=OVID[l];if(o)o.v.forEach(v=>{if(!v.paused)v.pause()})}
+/* acerca el anillo l a la posición tg; devuelve true mientras siga en movimiento */
+function oChase(l,tg,tau,hold){const o=OVID[l];if(!o)return false;let v=o.v[o.a];if(v.readyState<2&&!v.seeking){if(o.v[1-o.a].readyState<2)return false;o.a=1-o.a;v=o.v[o.a];v.currentTime=oTime(o.a,o.p)}
+  if(!v.seeking){o.d=o.a;o.ok=true;const b=(o.a?1-v.currentTime/OVD:v.currentTime/OVD)*OF;o.p=b+OF*Math.round((o.p-b)/OF)}
+  const e=tg-o.p,ef=Math.abs(e)*OVF/OF,dir=e<0?1:0;
+  if(ef>260||(o.s&&ef>=.6)){if(!v.paused)v.pause();if(!v.seeking){o.s=0;o.p=tg;v.currentTime=oTime(o.a,tg)}return true}o.s=0;
+  if(ef<.6){if(!v.paused)v.pause();return v.seeking}
+  if(dir!==o.a){if(hold&&ef<12){if(!v.paused)v.pause();oiT=o.p;return false}if(ef<2||o.v[dir].readyState<2){if(!v.paused)v.pause();return ef>=2}
+    v.pause();o.a=dir;v=o.v[dir];v.currentTime=oTime(dir,o.p)}
+  const r=Math.max(.1,Math.min(16,Math.round(ef/(OVR*tau)*20)/20));if(Math.abs(v.playbackRate-r)>.04)v.playbackRate=r;
+  if(v.paused){const pr=v.play();if(pr)pr.catch(()=>{})}return true}
 function oLayer(l,a){if(a<=.002)return;octx.globalAlpha=a;const W=orb.width,H=orb.height;
-  if(l<2){const v=oSeek(l),im=v||oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}
+  if(l<2){const o=OVID[l],v=o&&o.v[o.d],im=v&&v.readyState>=2?v:o&&o.ok?null:oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}
   else if(OTOP.complete&&OTOP.naturalWidth){const d=Math.hypot(W,H)*1.02;octx.save();octx.translate(W/2,H/2);octx.rotate(-oi/OF*Math.PI*2);octx.drawImage(OTOP,-d/2,-d/2,d,d);octx.restore()}
   octx.globalAlpha=1}
 function oDraw(){const lo=Math.min(1,Math.floor(oEl)),f=oEl-lo,x=Math.max(0,Math.min(1,(f-.1)/.8)),t=x*x*(3-2*x);
@@ -342,11 +355,15 @@ function oDraw(){const lo=Math.min(1,Math.floor(oEl)),f=oEl-lo,x=Math.max(0,Math
   const v=String(Math.round(oTo));$$('#oViews button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.el===v)))}
 function oTick(now){oRaf=0;const dt=oLast?Math.min(50,Math.max(1,now-oLast)):16;oLast=now;let more=false;const drag=g0&&g0.orb;
   if(!drag){
-    if(Math.abs(oV)>.02){oiT+=oV*dt/16;oV*=Math.pow(.94,dt/16);more=true}else if(oAuto&&oEl<1.5){oiT+=.12*dt/16;more=true}}
-  /* la vista persigue al dedo con un poco de amortiguación en vez de saltar */
-  if(Math.abs(oiT-oi)>.008){oi+=(oiT-oi)*(1-Math.exp(-dt/(drag?28:60)));more=true}else oi=oiT;
+    if(Math.abs(oV)>.02){oiT+=oV*dt/16;oV*=Math.pow(.94,dt/16);more=true}else if(oAuto&&oEl<1.5){oiT+=.157*dt/16;more=true}}
   if(Math.abs(oTo-oEl)>.002){oEl+=(oTo-oEl)*(1-Math.exp(-dt/(drag?90:260)));more=true}else oEl=oTo;
-  oDraw();if(more&&st.s==='acceso')oDirty();else oLast=0}
+  /* los anillos a la vista persiguen la posición pedida reproduciendo su video; el que no se ve queda en pausa */
+  const lo=Math.min(1,Math.floor(oEl));let lead=-1;
+  for(let l=0;l<2;l++){const vis=oEl<1.98&&(l===lo||(l===lo+1&&oEl-lo>.05));
+    if(!vis){oStop(l);continue}if(oChase(l,oiT,drag?.09:.16,!drag))more=true;const o=OVID[l];if(lead<0&&o&&o.ok)lead=l}
+  if(lead>=0)oi=OVID[lead].p;
+  else if(Math.abs(oiT-oi)>.008){oi+=(oiT-oi)*(1-Math.exp(-dt/(drag?28:60)));more=true}else oi=oiT;
+  oDraw();if(st.s!=='acceso'){oStop(0);oStop(1);oLast=0}else if(more)oDirty();else oLast=0}
 function oDirty(){if(!oRaf)oRaf=requestAnimationFrame(oTick)}
 function oRelease(){if(g0&&performance.now()-g0.lt>90)oV=0;oTo=Math.round(oTo);oDirty()}
 function oLoad(l){if(OFR[l].length)return;if(l===1)OTOP.src='media/top.jpg';oVideo(l);
