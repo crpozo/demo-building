@@ -75,7 +75,9 @@ body[data-s="acceso"] .frame{cursor:grab;touch-action:none}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--plum)}
 .seg i{width:10px;height:10px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.25)}
 .pano img{transition:opacity .25s}
-.pano img.sw{opacity:.25}
+.pano img.sw,.pano .roll.sw{opacity:.25}
+.pano .roll{position:absolute;inset:0;background-repeat:repeat-x;background-size:auto 156%;background-position-y:50%;display:none;transition:opacity .25s}
+.pano.wrap .roll{display:block}.pano.wrap img{display:none}
 
 /* Planta: niveles y ficha corta */
 .levels{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-50%);display:grid;gap:6px;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s}
@@ -204,8 +206,8 @@ body.pan .swipe{display:inline}
   <div class="win">
     <button class="x" data-close aria-label="Cerrar">✕</button>
     <div class="pano" id="pano">
-      <div class="dial" id="dial" style="--a:90"><i></i><span><b id="deg">90°</b><small>Arrastre para mirar</small></span></div>
-      <img id="panoImg" alt="" draggable="false">
+      <div class="dial" id="dial" style="--a:90"><i></i><span><b id="deg">90°</b><small id="dialTxt">Arrastre para mirar</small></span></div>
+      <img id="panoImg" alt="" draggable="false"><div class="roll" id="panoRoll" role="img"></div>
     </div>
     <div class="segs" id="wSegs"><div class="seg" id="wRooms" role="group" aria-label="Ambiente"></div><div class="seg" id="wStyles" role="group" aria-label="Diseño interior"></div></div>
     <div class="foot"><div><p class="eyebrow" id="wEyebrow"></p><h3 id="wTitle"></h3></div><button class="pill solid" id="wFicha">Ver ficha</button></div>
@@ -352,7 +354,13 @@ function lightbox(src,cap){$('#lbImg').src=src;$('#lbImg').alt=cap;$('#lbCap').t
 
 /* Recorrido interior: la foto es una franja de 180 grados; arrastrar la desplaza y el dial marca hacia dónde se mira */
 const pano=$('#pano'),pimg=$('#panoImg');let px=.5;
-function panTo(f){px=Math.max(0,Math.min(1,f));const span=pimg.offsetWidth-pano.offsetWidth;pimg.style.transform=`translateX(${-px*Math.max(0,span)}px)`;
+/* Las fotos de 360 grados son una vuelta completa: se repiten sin fin y px es el centro de la mirada (0,5 = de frente) */
+const proll=$('#panoRoll'),P360={2:['1']};let wrap=false;
+const rollW=()=>pano.offsetHeight*1.56*3;
+function panTo(f){
+  if(wrap){px=f;const w=rollW();proll.style.backgroundPositionX=(pano.offsetWidth/2-px*w)+'px';
+    const a=Math.round((((px-.5)%1)+1)%1*360)%360;$('#deg').textContent=a+'°';$('#dial').style.setProperty('--a',a);return}
+  px=Math.max(0,Math.min(1,f));const span=pimg.offsetWidth-pano.offsetWidth;pimg.style.transform=`translateX(${-px*Math.max(0,span)}px)`;
   const vis=pimg.offsetWidth?pano.offsetWidth/pimg.offsetWidth*180:180,a=Math.round(vis/2+px*(180-vis));$('#deg').textContent=a+'°';$('#dial').style.setProperty('--a',a-90)}
 /* Ambientes de cada departamento, según el modelo: todos los dormitorios y, donde existe, la sala de estar */
 const DORMS={1:['dm','d1'],2:['dm','d1'],3:['dm','d1'],4:['d1'],5:['dm','d1','d2'],6:['dm','d1'],7:['dm'],8:['d1','d2'],9:['dm','d1','d2'],10:['dm','d1','d2']},ESTAR=[9,10];
@@ -364,22 +372,22 @@ const segBtn=(box,list,key)=>list.forEach(([v,t,c])=>{const b=document.createEle
 segBtn('#wStyles',STYLES,'style');
 /* Cambia la foto del recorrido: al cambiar de diseño la mirada no se mueve; al cambiar de ambiente vuelve al centro */
 function setPano(keep){
-  const u=W.u,src=u?`media/d${u.n}-${W.room}-${W.style}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
+  const u=W.u,full=!!(u&&P360[u.n]&&P360[u.n].includes(W.style)),src=u?`media/d${u.n}-${W.room}-${W.style}${full?'-360':''}.jpg`:'media/terraza-180.jpg',room=ROOMS.find(r=>r[0]===W.room);
   $('#wSegs').hidden=!u;$('#wFicha').hidden=!u;
   $$('#wRooms button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.room)));
   $$('#wStyles button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===W.style)));
   $('#wEyebrow').textContent=u?`Departamento ${u.n} · ${NIVEL[u.g]}`:'Tercer nivel';$('#wTitle').textContent=u?room[1]:'Terraza comunal';
   pimg.alt=u?`Interior del departamento ${u.n}: ${room[1].toLowerCase()}`:'Terraza comunal bajo la pérgola';
-  if(!keep)px=.5;pimg.classList.add('sw');
-  const pre=new Image();pre.onload=pre.onerror=()=>{pimg.onload=()=>{panTo(px);pimg.classList.remove('sw')};pimg.src=src};pre.src=src;
+  if(!keep||full!==wrap)px=.5;pimg.classList.add('sw');proll.classList.add('sw');$('#dialTxt').textContent=full?'Vuelta completa · arrastre para mirar':'Arrastre para mirar';
+  const pre=new Image();pre.onload=pre.onerror=()=>{wrap=full;pano.classList.toggle('wrap',full);if(full){proll.style.backgroundImage=`url(${src})`;proll.setAttribute('aria-label',pimg.alt);panTo(px);proll.classList.remove('sw')}else{pimg.onload=()=>{panTo(px);pimg.classList.remove('sw')};pimg.src=src}};pre.src=src;
 }
 function walk(u){W.u=u;W.room='sala';ROOMS=roomsOf(u);$('#wRooms').innerHTML='';segBtn('#wRooms',ROOMS,'room');open('mWalk');setPano(false)}
 function walkTerraza(){W.u=null;open('mWalk');setPano(false)}
 let d0=null;
 pano.onpointerdown=e=>{d0={x:e.clientX,p:px};pano.classList.add('drag');pano.setPointerCapture(e.pointerId)};
-pano.onpointermove=e=>{if(!d0)return;const span=Math.max(1,pimg.offsetWidth-pano.offsetWidth);panTo(d0.p-(e.clientX-d0.x)/span)};
+pano.onpointermove=e=>{if(!d0)return;const span=wrap?rollW():Math.max(1,pimg.offsetWidth-pano.offsetWidth);panTo(d0.p-(e.clientX-d0.x)/span)};
 pano.onpointerup=pano.onpointercancel=()=>{d0=null;pano.classList.remove('drag')};
-pano.tabIndex=0;pano.onkeydown=e=>{if(e.key==='ArrowLeft')panTo(px-.08);if(e.key==='ArrowRight')panTo(px+.08)};
+pano.tabIndex=0;pano.onkeydown=e=>{const k=wrap?.03:.08;if(e.key==='ArrowLeft')panTo(px-k);if(e.key==='ArrowRight')panTo(px+k)};
 addEventListener('resize',()=>panTo(px));
 
 function ficha(u){
