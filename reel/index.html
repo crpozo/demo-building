@@ -271,11 +271,11 @@ const slack=()=>Math.max(0,(stage.offsetWidth-innerWidth)/2);
 function setOx(v){const m=slack();ox=Math.max(-m,Math.min(m,v));stage.style.setProperty('--ox',ox+'px');body.classList.toggle('pan',m>4)}
 const aim=x=>setOx((.5-x/100)*stage.offsetWidth);
 let g0=null,dragged=false;const frame=$('.frame');
-frame.addEventListener('pointerdown',e=>{if(st.s==='acceso'){if(e.target.closest('button,a'))return;spin(false);oV=0;g0={x:e.clientX,y:e.clientY,o:ox,oi,el:oEl,m:false,orb:true,lx:e.clientX,lt:performance.now()};try{frame.setPointerCapture(e.pointerId)}catch(_){}}else if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
+frame.addEventListener('pointerdown',e=>{if(st.s==='acceso'){if(e.target.closest('button,a'))return;spin(false);oV=0;g0={x:e.clientX,y:e.clientY,o:ox,oi:oiT,el:oTo,m:false,orb:true,lx:e.clientX,lt:performance.now()};try{frame.setPointerCapture(e.pointerId)}catch(_){}}else if(slack()>4)g0={x:e.clientX,o:ox,m:false}});
 addEventListener('pointermove',e=>{if(!g0)return;const d=e.clientX-g0.x;
   if(g0.orb){const dy=e.clientY-g0.y;if(!g0.m&&Math.hypot(d,dy)<6)return;g0.m=true;
     /* el edificio sigue al dedo: arrastrar a la derecha lo gira a la derecha; arrastrar hacia abajo sube la cámara */
-    oi=g0.oi+d*OK();oEl=Math.max(0,Math.min(2,g0.el+dy/(Math.max(innerHeight,420)*.32)));
+    oiT=g0.oi+d*OK();oTo=Math.max(0,Math.min(2,g0.el+dy/(Math.max(innerHeight,420)*.32)));
     const t=performance.now();if(t>g0.lt){oV=Math.max(-2.2,Math.min(2.2,(e.clientX-g0.lx)*OK()/Math.max(8,t-g0.lt)*16));g0.lx=e.clientX;g0.lt=t}oDirty();return}
   if(!g0.m&&Math.abs(d)<8)return;g0.m=true;stage.classList.add('drag');setOx(g0.o+d)});
 addEventListener('pointerup',()=>{if(g0&&g0.m){dragged=true;setTimeout(()=>dragged=false,60)}if(g0&&g0.orb)oRelease();g0=null;stage.classList.remove('drag')});
@@ -290,7 +290,7 @@ function go(to){
   const from=st.s; select(null);
   if(from==='planta'&&st.lvl!=='pb') setLevel('pb');           /* los vuelos salen y llegan a la planta baja */
   const fwd=CLIPS[from+'>'+to],rev=CLIPS[to+'>'+from],src=fwd?fwd[0]:rev?rev[1]:null;
-  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=0;oEl=oTo=0;oV=0;oLoad(1);oDirty();spin(true)}else spin(false);
+  const land=()=>{st.s=to;if(to==='planta')st.lvl='pb';body.dataset.lvl=st.lvl;show(key(to));aim(FOC[key(to)]);clip.classList.remove('on');body.dataset.s=to;st.busy=false;if(to==='acceso'){oi=oiT=0;oEl=oTo=0;oV=0;oLoad(1);oDirty();spin(true)}else spin(false);
     $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===to)));$$('.levels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lvl===st.lvl)))};
   st.busy=true; body.dataset.s='vuelo';
   if(reduce||!src){return new Promise(r=>setTimeout(()=>{land();r()},reduce?0:350))}
@@ -319,25 +319,34 @@ SPOTS.forEach(s=>{
 /* Vista exterior libre: dos anillos de 144 fotos alrededor del edificio (a media altura y desde lo alto) y una foto cenital que se rota.
    Arrastrar a los lados cambia de foto; arrastrar en vertical funde un anillo con el siguiente. La foto 0 es la vista de la portada. */
 const orb=$('#orb'),octx=orb.getContext('2d'),OF=144,OFR=[[],[]],OTOP=new Image();
-let oi=0,oEl=0,oTo=0,oV=0,oT=null,oRaf=0,oAuto=false;
+let oi=0,oiT=0,oEl=0,oTo=0,oV=0,oT=null,oRaf=0,oAuto=false,oLast=0;
 const OK=()=>OF/(Math.max(innerWidth,600)*1.25);
 const oFrame=(l,i)=>{const im=OFR[l][((i%OF)+OF)%OF];return im&&im.complete&&im.naturalWidth?im:null};
 /* la foto más cercana ya cargada, para que nunca se vea un hueco mientras bajan las demás */
 const oNear=(l,i)=>{for(let k=0;k<OF/2;k++){const a=oFrame(l,i+k)||oFrame(l,i-k);if(a)return a}return null};
+/* decodifica por adelantado las fotos vecinas para que no haya tirones al girar */
+const oWarm=l=>{if(l>1||!OFR[l].length)return;const c=Math.round(oi);for(let k=-4;k<=4;k++){const im=OFR[l][(((c+k)%OF)+OF)%OF];if(im&&im.complete&&im.naturalWidth&&!im._d){im._d=1;if(im.decode)im.decode().catch(()=>{})}}};
 function oLayer(l,a){if(a<=.002)return;octx.globalAlpha=a;const W=orb.width,H=orb.height;
-  if(l<2){const im=oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}
+  if(l<2){oWarm(l);const b=Math.floor(oi),fr=oi-b,i0=oFrame(l,b),i1=oFrame(l,b+1);
+    /* funde cada foto con la siguiente: el giro deja de ir a saltos */
+    if(i0&&i1){octx.drawImage(i0,0,0,W,H);if(fr>.02){octx.globalAlpha=a*fr;octx.drawImage(i1,0,0,W,H)}}
+    else{const im=oNear(l,Math.round(oi));if(im)octx.drawImage(im,0,0,W,H)}}
   else if(OTOP.complete&&OTOP.naturalWidth){const d=Math.hypot(W,H)*1.02;octx.save();octx.translate(W/2,H/2);octx.rotate(-oi/OF*Math.PI*2);octx.drawImage(OTOP,-d/2,-d/2,d,d);octx.restore()}
   octx.globalAlpha=1}
-function oDraw(){const lo=Math.min(1,Math.floor(oEl)),f=oEl-lo,t=f<.3?0:f>.7?1:(f-.3)/.4;
+function oDraw(){const lo=Math.min(1,Math.floor(oEl)),f=oEl-lo,x=Math.max(0,Math.min(1,(f-.1)/.8)),t=x*x*(3-2*x);
   if(t<1)oLayer(lo,1);else oLayer(lo+1,1);if(t>0&&t<1)oLayer(lo+1,t);
-  const v=String(Math.round(oEl));$$('#oViews button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.el===v)))}
-function oTick(){oRaf=0;let more=false;
-  if(!g0||!g0.orb){
-    if(Math.abs(oV)>.02){oi+=oV;oV*=.93;more=true}else if(oAuto&&oEl<1.5){oi+=.12;more=true}
-    if(Math.abs(oTo-oEl)>.004){oEl+=(oTo-oEl)*.16;more=true}else oEl=oTo}
-  oDraw();if(more&&st.s==='acceso')oDirty()}
+  /* durante el cambio de altura la imagen se suaviza un instante: el paso entre dos tomas se lee como un fundido y no como doble imagen */
+  const m=Math.sin(Math.PI*t),bl=m>.03?(m*(lo?9:4)).toFixed(1):'';if(orb._bl!==bl){orb._bl=bl;orb.style.filter=bl?`blur(${bl}px)`:'';orb.style.transform=bl?`scale(${(1+m*.04).toFixed(3)})`:''}
+  const v=String(Math.round(oTo));$$('#oViews button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.el===v)))}
+function oTick(now){oRaf=0;const dt=oLast?Math.min(50,Math.max(1,now-oLast)):16;oLast=now;let more=false;const drag=g0&&g0.orb;
+  if(!drag){
+    if(Math.abs(oV)>.02){oiT+=oV*dt/16;oV*=Math.pow(.94,dt/16);more=true}else if(oAuto&&oEl<1.5){oiT+=.12*dt/16;more=true}}
+  /* la vista persigue al dedo con un poco de amortiguación en vez de saltar */
+  if(Math.abs(oiT-oi)>.008){oi+=(oiT-oi)*(1-Math.exp(-dt/70));more=true}else oi=oiT;
+  if(Math.abs(oTo-oEl)>.002){oEl+=(oTo-oEl)*(1-Math.exp(-dt/(drag?90:260)));more=true}else oEl=oTo;
+  oDraw();if(more&&st.s==='acceso')oDirty();else oLast=0}
 function oDirty(){if(!oRaf)oRaf=requestAnimationFrame(oTick)}
-function oRelease(){if(g0&&performance.now()-g0.lt>90)oV=0;oTo=Math.round(oEl);oDirty()}
+function oRelease(){if(g0&&performance.now()-g0.lt>90)oV=0;oTo=Math.round(oTo);oDirty()}
 function oLoad(l){if(OFR[l].length)return;if(l===1)OTOP.src='media/top.jpg';
   const dir=l?'media/giro2/':'media/giro/',order=[];for(let st2=16;st2>=1;st2/=2)for(let i=0;i<OF;i+=st2)if(!order.includes(i))order.push(i);
   OFR[l]=Array.from({length:OF},()=>null);let k=0;
